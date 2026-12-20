@@ -1,0 +1,134 @@
+// Schéma de la plateforme CJP.
+// Modifier ce fichier, puis : npm run db:migrate -- --name description_du_changement
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StatutInscription {
+  EN_ATTENTE
+  VALIDEE
+  REFUSEE
+  PRESENT
+  ABSENT
+}
+
+enum RoleAdmin {
+  SUPER_ADMIN
+  ADMIN
+}
+
+model Formation {
+  id                   String        @id @default(cuid())
+  titre                String        @unique
+  slug                 String        @unique
+  description          String?
+  /// Dates sans heure (lues en UTC par formaterPeriode)
+  dateDebut            DateTime      @db.Date
+  dateFin              DateTime      @db.Date
+  /// Ex. « FODR-4 »
+  evenement            String?
+  lieu                 String?
+  capacite             Int?
+  inscriptionsOuvertes Boolean       @default(false)
+  inscriptions         Inscription[]
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  @@map("formations")
+}
+
+model Candidat {
+  id           String        @id @default(cuid())
+  prenom       String
+  nom          String
+  email        String?       @unique
+  telephone    String?
+  inscriptions Inscription[]
+  createdAt    DateTime      @default(now())
+
+  @@index([telephone])
+  @@map("candidats")
+}
+
+model Inscription {
+  id          String            @id @default(cuid())
+  candidat    Candidat          @relation(fields: [candidatId], references: [id], onDelete: Cascade)
+  candidatId  String
+  formation   Formation         @relation(fields: [formationId], references: [id], onDelete: Restrict)
+  formationId String
+  statut      StatutInscription @default(EN_ATTENTE)
+  certificat  Certificat?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([candidatId, formationId])
+  @@index([formationId, statut])
+  @@map("inscriptions")
+}
+
+model Certificat {
+  id              String      @id @default(cuid())
+  /// Code unique imprimé sous le QR code, ex. CJP-26-7K3Q9X
+  code            String      @unique
+  inscription     Inscription @relation(fields: [inscriptionId], references: [id], onDelete: Restrict)
+  inscriptionId   String      @unique
+  /// Nom figé au moment de la délivrance
+  nomAffiche      String
+  delivreLe       DateTime    @default(now())
+  telechargements Int         @default(0)
+  revoque         Boolean     @default(false)
+  /// Importé depuis l'ancien système
+  historique      Boolean     @default(false)
+
+  @@map("certificats")
+}
+
+model Admin {
+  id                String          @id @default(cuid())
+  email             String          @unique
+  nom               String
+  /// Format : scrypt$N$r$p$sel$empreinte (voir src/lib/auth/motDePasse.ts)
+  hashMotDePasse    String
+  role              RoleAdmin       @default(ADMIN)
+  actif             Boolean         @default(true)
+  derniereConnexion DateTime?
+  sessions          Session[]
+  actions           JournalAction[]
+  createdAt         DateTime        @default(now())
+
+  @@map("admins")
+}
+
+model Session {
+  /// Empreinte SHA-256 du jeton (le jeton lui-même n'est que dans le cookie)
+  id        String   @id
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  adminId   String
+  expireLe  DateTime
+  createdAt DateTime @default(now())
+
+  @@index([adminId])
+  @@map("sessions")
+}
+
+/// Traçabilité des actions sensibles (connexions, modifications)
+model JournalAction {
+  id        String   @id @default(cuid())
+  admin     Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+  adminId   String?
+  /// Ex. CONNEXION, CONNEXION_ECHEC, FORMATION_CREEE…
+  action    String
+  /// Identifiant ou libellé de l'objet concerné
+  cible     String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([action, cible, createdAt])
+  @@map("journal_actions")
+}

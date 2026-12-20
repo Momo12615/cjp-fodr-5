@@ -1,26 +1,155 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Charte graphique CJP, reprise du site officiel (cjp-front, src/index.css) :
+ * orange #ff9800 (survol #e68a00), noir, police Outfit, boutons orange à texte noir,
+ * barre latérale sombre, fond « circuit imprimé », grille dans l'administration.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-primary: #ff9800;
+  --color-primary-hover: #e68a00;
+  --color-dark: #111111;
+  --color-sidebar: #0c0c0c;
+  --color-texte: #333333;
+  --font-sans: var(--font-outfit), "Outfit", sans-serif;
+  --font-outfit: var(--font-outfit), "Outfit", sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-color: #ffffff;
+  color: var(--color-texte);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.2;
+}
+
+a,
+button {
+  transition: all 0.3s ease;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Boutons de la charte */
+.btn-primary {
+  background-color: var(--color-primary);
+  color: #000000;
+  transition: all 0.2s ease;
+}
+.btn-primary:hover {
+  background-color: var(--color-primary-hover);
+  transform: scale(0.98);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #374151;
+}
+.btn-ghost:hover {
+  background: #f3f4f6;
+}
+
+/* Fond « circuit imprimé » des pages publiques */
+.circuit-bg {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(#e5e7eb 1.5px, transparent 1.5px),
+    linear-gradient(rgba(255, 152, 0, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 152, 0, 0.02) 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px, 32px 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+.circuit-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='400' height='400' viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 150 L80 150 L110 120 L250 120 L280 150 L400 150 M150 0 L150 80 L180 110 L180 250 L210 280 L210 400 M300 0 L300 100 L330 130 L330 300 L300 330 L300 400 M0 300 L100 300 L130 330 L400 330' stroke='%23ff9800' stroke-width='1' fill='none' opacity='0.25'/%3E%3Ccircle cx='110' cy='120' r='3' fill='%23ff9800' opacity='0.4'/%3E%3Ccircle cx='250' cy='120' r='3' fill='%23ff9800' opacity='0.4'/%3E%3Ccircle cx='180' cy='110' r='3' fill='%23ff9800' opacity='0.4'/%3E%3Ccircle cx='330' cy='130' r='3' fill='%23ff9800' opacity='0.4'/%3E%3C/svg%3E");
+  background-size: 400px 400px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* Ligne de balayage */
+.circuit-bg::after {
+  content: "";
+  position: absolute;
+  top: -100%;
+  left: 0;
+  width: 100%;
+  height: 150px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(255, 152, 0, 0.08) 50%,
+    rgba(255, 152, 0, 0.12) 52%,
+    rgba(255, 152, 0, 0.08) 54%,
+    transparent
+  );
+  animation: scanline 6s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes scanline {
+  0% {
+    top: -100px;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circuit-bg::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Administration */
+.admin-sidebar-dark {
+  background-color: var(--color-sidebar);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.admin-content-grid {
+  background-color: #fcfcfc;
+  background-image:
+    linear-gradient(#cfcccc 1px, transparent 1px),
+    linear-gradient(90deg, #cfcccc 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.shadow-linkedin {
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+.shadow-linkedin:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }

@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 
+import { styles } from "@/components/ui/styles";
 import { LIMITES } from "@/lib/apercu";
 
 type Rapport = {
@@ -20,7 +21,7 @@ const VALEURS_DEPART = {
   evenement: "FODR-4",
 };
 
-const champ = "w-full rounded border border-zinc-300 px-3 py-2 text-sm";
+const champ = styles.champ;
 
 export default function FormulaireApercu() {
   const [urlPdf, setUrlPdf] = useState<string | null>(null);
@@ -60,11 +61,11 @@ export default function FormulaireApercu() {
   return (
     <div className="grid flex-1 gap-6 lg:grid-cols-[320px_1fr]">
       <form ref={formulaire} onSubmit={generer} className="flex flex-col gap-3">
-        <label className="text-sm font-medium">
+        <label className={`flex flex-col gap-2 ${styles.libelle}`}>
           Nom complet
           <input name="nom" defaultValue={VALEURS_DEPART.nom} maxLength={LIMITES.nom} required className={champ} />
         </label>
-        <label className="text-sm font-medium">
+        <label className={`flex flex-col gap-2 ${styles.libelle}`}>
           Formation
           <textarea
             name="formation"
@@ -76,29 +77,29 @@ export default function FormulaireApercu() {
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm font-medium">
+          <label className={`flex flex-col gap-2 ${styles.libelle}`}>
             Début
             <input type="date" name="debut" defaultValue={VALEURS_DEPART.debut} required className={champ} />
           </label>
-          <label className="text-sm font-medium">
+          <label className={`flex flex-col gap-2 ${styles.libelle}`}>
             Fin
             <input type="date" name="fin" defaultValue={VALEURS_DEPART.fin} required className={champ} />
           </label>
         </div>
-        <label className="text-sm font-medium">
+        <label className={`flex flex-col gap-2 ${styles.libelle}`}>
           Événement (facultatif)
           <input name="evenement" defaultValue={VALEURS_DEPART.evenement} maxLength={LIMITES.evenement} className={champ} />
         </label>
         <button
           type="submit"
           disabled={chargement}
-          className="rounded bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+          className={styles.boutonPrincipal}
         >
           {chargement ? "Génération…" : "Générer l’aperçu"}
         </button>
 
         {erreurs.length > 0 && (
-          <ul role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+          <ul role="alert" className={styles.alerteErreur}>
             {erreurs.map((e) => (
               <li key={e}>{e}</li>
             ))}
@@ -106,12 +107,12 @@ export default function FormulaireApercu() {
         )}
 
         {rapport && (
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded border border-zinc-200 p-3 text-sm">
-            <dt className="text-zinc-500">Nom</dt>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-2xl border border-slate-100 bg-white p-4 text-sm shadow-sm">
+            <dt className="text-slate-400">Nom</dt>
             <dd>
               {rapport.tailleNom} pt, {rapport.lignesNom} ligne{rapport.lignesNom > 1 ? "s" : ""}
             </dd>
-            <dt className="text-zinc-500">Texte</dt>
+            <dt className="text-slate-400">Texte</dt>
             <dd>
               {rapport.tailleTexte} pt, {rapport.lignesTexte} lignes
             </dd>
@@ -122,11 +123,11 @@ export default function FormulaireApercu() {
         )}
       </form>
 
-      <div className="min-h-[70vh] overflow-hidden rounded border border-zinc-200 bg-zinc-100">
+      <div className="min-h-[70vh] overflow-hidden rounded-2xl border border-gray-200 bg-gray-50">
         {urlPdf ? (
           <iframe src={urlPdf} title="Aperçu du certificat" className="h-full min-h-[70vh] w-full" />
         ) : (
-          <p className="p-6 text-sm text-zinc-500">
+          <p className="p-6 text-sm text-slate-400">
             {chargement ? "Génération de l’aperçu…" : "Cliquez sur « Générer l’aperçu » pour afficher le certificat."}
           </p>
         )}

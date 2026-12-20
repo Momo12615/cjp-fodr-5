@@ -42,3 +42,6 @@ next-env.d.ts
 
 # certificats d’exemple générés par npm run exemples
 /exemples/
+
+# client Prisma généré (npm run build / postinstall le régénère)
+/src/generated/

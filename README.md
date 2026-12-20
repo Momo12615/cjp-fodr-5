@@ -3,15 +3,34 @@
 Plateforme d'inscription aux formations et de délivrance des certificats du C.J.P,
 qui remplace les deux applications Flask de `GenerateurCertificats/`.
 
-**État : étape 1 terminée, moteur PDF.** Les étapes suivantes (base de données,
-administration, inscriptions, délivrance, reprise de l'historique) restent à faire.
+**État :**
+- étape 1 terminée : moteur PDF ;
+- étape 2 terminée : base de données, connexion des administrateurs, gestion des formations.
+
+Restent : inscriptions des candidats, délivrance des certificats, reprise de l'historique.
 
 ## Démarrer
 
-```bash
-npm install
-npm run dev          # http://localhost:3000, puis « Tester le moteur de certificats »
-```
+1. Créer le fichier `.env`, jamais commité :
+
+   ```env
+   # Neon, branche principale : adresse AVEC -pooler (application)
+   DATABASE_URL="postgresql://…-pooler….neon.tech/neondb?sslmode=require"
+   # Même base, adresse SANS -pooler (migrations Prisma)
+   DIRECT_URL="postgresql://….neon.tech/neondb?sslmode=require"
+   ```
+
+2. Installer et préparer la base :
+
+   ```bash
+   npm install            # génère aussi le client Prisma
+   npm run db:deploy      # applique les migrations (crée les tables)
+   npm run db:seed        # importe les 19 formations actuelles (relançable sans risque)
+   npm run admin:creer    # crée votre compte administrateur (mot de passe masqué)
+   ```
+
+3. Lancer : `npm run dev -- -p 3100`, puis ouvrir http://localhost:3100/connexion.
+   Le port 3000 est déjà pris sur cette machine par un autre projet.
 
 | Commande | Rôle |
 |---|---|
@@ -20,7 +39,48 @@ npm run dev          # http://localhost:3000, puis « Tester le moteur de certif
 | `npm run typecheck` | Vérification des types TypeScript |
 | `npm run lint` | ESLint |
 | `npm run exemples` | Génère des certificats d'exemple (cas limites compris) dans `exemples/` |
-| `npm run build` | Build de production |
+| `npm run build` | Génère le client Prisma puis fait le build de production |
+| `npm run db:migrate -- --name xxx` | Après une modification de `prisma/schema.prisma` : crée et applique une migration |
+| `npm run db:deploy` | Applique les migrations existantes (production) |
+| `npm run db:seed` | Importe les formations de départ |
+| `npm run db:studio` | Interface web pour consulter la base |
+| `npm run admin:creer` | Crée un administrateur, ou réinitialise son mot de passe |
+
+## Administration (`/admin`)
+
+- **Connexion** sur `/connexion`. Les sessions sont stockées en base (8 h) ; le cookie
+  `HttpOnly` ne contient qu'un jeton dont la base garde l'empreinte SHA-256. Les mots de
+  passe sont hachés avec scrypt. Au-delà de 5 échecs en 15 minutes, l'adresse est bloquée.
+- **Contrôle d'accès** : `src/proxy.ts` redirige vers `/connexion` en l'absence de cookie.
+  La vraie vérification est faite dans chaque page et chaque action, via
+  `src/lib/auth/dal.ts`.
+- **Formations** : création, modification, ouverture et fermeture des inscriptions,
+  suppression (refusée s'il y a des inscrits).
+- **Journal** : connexions, échecs et modifications sont tracés dans la table `journal_actions`.
+- Le premier compte créé avec `admin:creer` est super-administrateur.
+
+## Charte graphique
+
+Reprise du site officiel du CJP (`cjp-front`) :
+- orange `#ff9800` (survol `#e68a00`), noir, police **Outfit** ;
+- boutons « pilule » orange à texte noir en capitales espacées ;
+- barre latérale sombre (`#0c0c0c`), fond quadrillé dans l'administration ;
+- fond « circuit imprimé » sur les pages publiques ;
+- logo officiel dans `public/logo.png`.
+
+Les classes communes sont dans `src/components/ui/styles.ts` et `src/app/globals.css`.
+Différence volontaire : le site CJP désactive la sélection de texte et masque les barres
+de défilement. Ces réglages n'ont pas été repris, car ils gênent l'accessibilité.
+
+## Réseau local : IPv6 et délais
+
+Sur cette machine, l'IPv6 n'est pas routé et la connexion vers Neon (Francfort) prend
+environ 700 ms. Deux réglages en tiennent compte :
+- `src/lib/db.ts` allonge le délai par tentative de Node (250 ms par défaut, sinon
+  ETIMEDOUT) ;
+- `prisma.config.ts` ajoute `connect_timeout=30` pour le moteur de migration.
+
+Ils sont sans effet ailleurs.
 
 ## Moteur PDF
 

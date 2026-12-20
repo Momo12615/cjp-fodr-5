@@ -1,0 +1,125 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { Prisma } from "@/generated/prisma/client";
+import { exigerAdmin } from "@/lib/auth/dal";
+import { prisma } from "@/lib/db";
+import {
+  creerSlug,
+  lireSaisieFormation,
+  validerFormation,
+  versDate,
+  type DonneesFormation,
+  type ErreursFormation,
+  type SaisieFormation,
+} from "@/lib/formations";
+import { journaliser } from "@/lib/journal";
+
+export type EtatFormulaireFormation = {
+  erreurs?: ErreursFormation;
+  saisie?: SaisieFormation;
+  succes?: string;
+};
+
+/** Slug unique : « titre », puis « titre-2 », « titre-3 »… */
+async function slugDisponible(titre: string, saufId?: string): Promise<string> {
+  const base = creerSlug(titre);
+  for (let i = 1; ; i++) {
+    const slug = i === 1 ? base : `${base}-${i}`;
+    const existant = await prisma.formation.findUnique({ where: { slug }, select: { id: true } });
+    if (!existant || existant.id === saufId) return slug;
+  }
+}
+
+function enDonneesPrisma(d: DonneesFormation) {
+  return {
+    titre: d.titre,
+    description: d.description,
+    dateDebut: versDate(d.dateDebut),
+    dateFin: versDate(d.dateFin),
+    evenement: d.evenement,
+    lieu: d.lieu,
+    capacite: d.capacite,
+    inscriptionsOuvertes: d.inscriptionsOuvertes,
+  };
+}
+
+function estDoublonTitre(e: unknown): boolean {
+  return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+}
+
+const TITRE_PRIS: ErreursFormation = { titre: "Une formation porte déjà ce titre." };
+
+export async function creerFormation(_: EtatFormulaireFormation, formData: FormData): Promise<EtatFormulaireFormation> {
+  const admin = await exigerAdmin();
+  const saisie = lireSaisieFormation(formData);
+  const v = validerFormation(saisie);
+  if (!v.ok) return { erreurs: v.erreurs, saisie };
+
+  let id: string;
+  try {
+    const f = await prisma.formation.create({
+      data: { ...enDonneesPrisma(v.donnees), slug: await slugDisponible(v.donnees.titre) },
+      select: { id: true },
+    });
+    id = f.id;
+  } catch (e) {
+    if (estDoublonTitre(e)) return { erreurs: TITRE_PRIS, saisie };
+    throw e;
+  }
+
+  await journaliser(admin.id, "FORMATION_CREEE", id, { titre: v.donnees.titre });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/formations/${id}?cree=1`);
+}
+
+export async function modifierFormation(
+  id: string,
+  _: EtatFormulaireFormation,
+  formData: FormData,
+): Promise<EtatFormulaireFormation> {
+  const admin = await exigerAdmin();
+  const saisie = lireSaisieFormation(formData);
+  const v = validerFormation(saisie);
+  if (!v.ok) return { erreurs: v.erreurs, saisie };
+
+  try {
+    await prisma.formation.update({
+      where: { id },
+      data: { ...enDonneesPrisma(v.donnees), slug: await slugDisponible(v.donnees.titre, id) },
+    });
+  } catch (e) {
+    if (estDoublonTitre(e)) return { erreurs: TITRE_PRIS, saisie };
+    throw e;
+  }
+
+  await journaliser(admin.id, "FORMATION_MODIFIEE", id, { titre: v.donnees.titre });
+  revalidatePath("/admin", "layout");
+  return { saisie, succes: "Modifications enregistrées." };
+}
+
+export async function basculerInscriptions(id: string, ouvrir: boolean): Promise<void> {
+  const admin = await exigerAdmin();
+  await prisma.formation.update({ where: { id }, data: { inscriptionsOuvertes: ouvrir } });
+  await journaliser(admin.id, ouvrir ? "FORMATION_INSCRIPTIONS_OUVERTES" : "FORMATION_INSCRIPTIONS_FERMEES", id);
+  revalidatePath("/admin", "layout");
+}
+
+export async function supprimerFormation(id: string): Promise<{ erreur?: string }> {
+  const admin = await exigerAdmin();
+  const f = await prisma.formation.findUnique({
+    where: { id },
+    select: { titre: true, _count: { select: { inscriptions: true } } },
+  });
+  if (!f) redirect("/admin/formations");
+  // Une formation avec des inscrits (et donc peut-être des certificats) ne se supprime pas.
+  if (f._count.inscriptions > 0) {
+    return { erreur: "Impossible de supprimer une formation qui a des inscrits. Fermez plutôt les inscriptions." };
+  }
+  await prisma.formation.delete({ where: { id } });
+  await journaliser(admin.id, "FORMATION_SUPPRIMEE", id, { titre: f.titre });
+  revalidatePath("/admin", "layout");
+  redirect("/admin/formations");
+}
