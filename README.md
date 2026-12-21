@@ -99,13 +99,17 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   profession et son rôle (participant·e, panéliste avec choix du panel, formateur·rice,
   organisateur·rice), puis télécharge une image **PNG 1080 × 1920** (format story) ou la partage
   directement depuis le téléphone.
-- Design FODR-5 (verts, feuilles-circuits, orange CJP, police Outfit), logos du CJP et de
+- **3 modèles**, choisis par vignettes (aperçu en direct avec la photo et le nom) :
+  « FODR-5 Nature » (verts, feuilles-circuits, photo ronde), « Charte CJP » (noir et orange,
+  grand titre FODR-5, photo aux coins coupés) et « Magazine » (clair, photo pleine largeur).
+  Un fichier par modèle dans `src/components/affiche/modeles/`, outils communs dans
+  `src/components/affiche/outils.ts`. Tous portent la police Outfit, les logos du CJP et de
   l'Université de Labé, dates et lieu de `EVENEMENT` (`src/lib/site.ts`), logos des **partenaires
   visibles** (onglet Partenaires) ; la section est omise s'il n'y en a aucun.
 - **La photo ne quitte pas l'appareil** : l'image est dessinée dans le navigateur
   (`src/components/affiche/dessinerAffiche.ts`), rien n'est envoyé ni enregistré.
-- Admin → Flasher : liens `/affiche/<code>` à partager (rôle au choix ou réservé, expiration
-  facultative, désactivables), avec compteurs de visites et de téléchargements, message WhatsApp et
+- Admin → Flasher : liens `/affiche/<code>` à partager (rôle et modèle au choix ou imposés,
+  expiration facultative, désactivables), avec compteurs de visites et de téléchargements, message WhatsApp et
   QR code ; l'éditeur y est aussi disponible pour préparer les affiches des intervenants.
 
 ## Charte graphique

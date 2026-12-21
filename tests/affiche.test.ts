@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   couperLignes,
+  dansZonePhoto,
   datesAffiche,
+  estModeleAffiche,
   estRoleAffiche,
   evenementAffiche,
   grillePartenaires,
@@ -11,6 +13,7 @@ import {
   nomFichierAffiche,
   placerPhoto,
   tailleQuiTient,
+  ZONES_PHOTO,
 } from "../src/lib/affiche";
 
 // Mesure simple : 10 px par caractère
@@ -92,20 +95,48 @@ describe("placerPhoto", () => {
   const image = { largeur: 800, hauteur: 1200 };
 
   it("couvre le cercle au zoom 1", () => {
-    const p = placerPhoto(image, { zoom: 1, dx: 0, dy: 0 }, 500);
+    const p = placerPhoto(image, { zoom: 1, dx: 0, dy: 0 }, { l: 500, h: 500 });
     expect(p.l).toBe(500);
     expect(p.h).toBe(750);
   });
 
   it("borne le décalage pour ne jamais laisser de vide", () => {
-    const p = placerPhoto(image, { zoom: 1, dx: 400, dy: -999 }, 500);
+    const p = placerPhoto(image, { zoom: 1, dx: 400, dy: -999 }, { l: 500, h: 500 });
     expect(p.dx).toBe(0);
     expect(p.dy).toBe(-125);
   });
 
   it("borne le zoom entre 1 et 4", () => {
-    expect(placerPhoto(image, { zoom: 0.2, dx: 0, dy: 0 }, 500).zoom).toBe(1);
-    expect(placerPhoto(image, { zoom: 9, dx: 0, dy: 0 }, 500).zoom).toBe(4);
+    expect(placerPhoto(image, { zoom: 0.2, dx: 0, dy: 0 }, { l: 500, h: 500 }).zoom).toBe(1);
+    expect(placerPhoto(image, { zoom: 9, dx: 0, dy: 0 }, { l: 500, h: 500 }).zoom).toBe(4);
+  });
+});
+
+describe("modèles", () => {
+  it("reconnaît les modèles", () => {
+    expect(estModeleAffiche("magazine")).toBe(true);
+    expect(estModeleAffiche("constructor")).toBe(false);
+  });
+
+  it("zones de photo dans l'affiche", () => {
+    for (const z of Object.values(ZONES_PHOTO)) {
+      expect(z.x).toBeGreaterThanOrEqual(0);
+      expect(z.x + z.l).toBeLessThanOrEqual(1080);
+      expect(z.y + z.h).toBeLessThanOrEqual(1920);
+    }
+  });
+
+  it("le disque de la photo ronde exclut les coins", () => {
+    const z = ZONES_PHOTO.fodr5;
+    expect(dansZonePhoto(z, z.x + z.l / 2, z.y + z.h / 2)).toBe(true);
+    expect(dansZonePhoto(z, z.x + 5, z.y + 5)).toBe(false);
+    expect(dansZonePhoto(ZONES_PHOTO.cjp, ZONES_PHOTO.cjp.x + 5, ZONES_PHOTO.cjp.y + 5)).toBe(true);
+  });
+
+  it("photo dans une zone rectangulaire", () => {
+    const p = placerPhoto({ largeur: 1000, hauteur: 1000 }, { zoom: 1, dx: 50, dy: 0 }, { l: 1080, h: 1000 });
+    expect(p.l).toBe(1080);
+    expect(p.dx).toBe(0);
   });
 });
 

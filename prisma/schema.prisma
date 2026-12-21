@@ -238,6 +238,8 @@ model LienFlasher {
   libelle         String
   /// Rôle imposé par le lien (null : au choix de la personne)
   role            RoleAffiche?
+  /// Modèle d'affiche imposé (fodr5, cjp, magazine ; null : au choix de la personne)
+  modele          String?
   actif           Boolean      @default(true)
   expireLe        DateTime?
   visites         Int          @default(0)

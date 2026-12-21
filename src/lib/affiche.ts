@@ -105,22 +105,48 @@ export function messageAffiche(url: string, evenement: { code: string; periode: 
   return `Crée ton affiche « J'y serai ! » pour le ${evenement.code} (${evenement.periode}, ${evenement.lieu}) et partage-la :\n${url}`;
 }
 
-/** Cercle de la photo sur l'affiche (coordonnées de l'affiche). */
-export const CERCLE_PHOTO = { cx: 540, cy: 820, r: 250 } as const;
+/** Modèles d'affiche (même format, mêmes champs). */
+export const MODELES_AFFICHE = {
+  fodr5: { nom: "FODR-5 Nature", description: "Vert profond, feuilles-circuits, photo ronde" },
+  cjp: { nom: "Charte CJP", description: "Noir et orange, circuits, grand titre" },
+  magazine: { nom: "Magazine", description: "Clair, photo pleine largeur, sobre" },
+} as const;
+
+export type ModeleAffiche = keyof typeof MODELES_AFFICHE;
+export const MODELE_AFFICHE_PAR_DEFAUT: ModeleAffiche = "fodr5";
+
+export function estModeleAffiche(v: string): v is ModeleAffiche {
+  return Object.hasOwn(MODELES_AFFICHE, v);
+}
+
+/** Zone de la photo (rectangle englobant ; `cercle` : disque inscrit). */
+export type ZonePhoto = { forme: "cercle" | "rectangle"; x: number; y: number; l: number; h: number };
+
+export const ZONES_PHOTO: Record<ModeleAffiche, ZonePhoto> = {
+  fodr5: { forme: "cercle", x: 290, y: 570, l: 500, h: 500 },
+  cjp: { forme: "rectangle", x: 280, y: 534, l: 520, h: 520 },
+  magazine: { forme: "rectangle", x: 0, y: 0, l: 1080, h: 1000 },
+};
+
+/** Le point (coordonnées de l'affiche) est-il sur la photo ? */
+export function dansZonePhoto(z: ZonePhoto, x: number, y: number): boolean {
+  if (z.forme === "cercle") return Math.hypot(x - (z.x + z.l / 2), y - (z.y + z.h / 2)) <= z.l / 2;
+  return x >= z.x && x <= z.x + z.l && y >= z.y && y <= z.y + z.h;
+}
 
 export type Recadrage = { zoom: number; dx: number; dy: number };
 
 /**
- * Photo « couvrant » le cercle : échelle et décalage bornés pour qu'aucun vide n'apparaisse.
- * `dx`/`dy` : décalage du centre de l'image par rapport au centre du cercle (pixels de l'affiche).
+ * Photo « couvrant » la zone : échelle et décalage bornés pour qu'aucun vide n'apparaisse.
+ * `dx`/`dy` : décalage du centre de l'image par rapport au centre de la zone (pixels de l'affiche).
  */
-export function placerPhoto(image: { largeur: number; hauteur: number }, r: Recadrage, diametre: number) {
+export function placerPhoto(image: { largeur: number; hauteur: number }, r: Recadrage, zone: { l: number; h: number }) {
   const zoom = Math.min(Math.max(r.zoom, 1), 4);
-  const echelle = Math.max(diametre / image.largeur, diametre / image.hauteur) * zoom;
+  const echelle = Math.max(zone.l / image.largeur, zone.h / image.hauteur) * zoom;
   const l = image.largeur * echelle;
   const h = image.hauteur * echelle;
-  const maxX = (l - diametre) / 2;
-  const maxY = (h - diametre) / 2;
+  const maxX = (l - zone.l) / 2;
+  const maxY = (h - zone.h) / 2;
   const dx = Math.min(Math.max(r.dx, -maxX), maxX);
   const dy = Math.min(Math.max(r.dy, -maxY), maxY);
   return { zoom, dx, dy, l, h };

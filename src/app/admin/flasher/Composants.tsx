@@ -6,7 +6,7 @@ import { Check, Copy, Download, Eye, Link2, Power, QrCode, Trash2 } from "lucide
 import { IconeWhatsapp } from "@/components/inscription/IconeWhatsapp";
 import { confirmer, NotificationDepuisUrl, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
-import { ROLES_AFFICHE, type RoleAffiche } from "@/lib/affiche";
+import { MODELES_AFFICHE, ROLES_AFFICHE, type ModeleAffiche, type RoleAffiche } from "@/lib/affiche";
 
 import { basculerLienFlasher, creerLienFlasher, supprimerLienFlasher, type EtatLienFlasher } from "./actions";
 
@@ -17,7 +17,7 @@ export function FormulaireLienFlasher({ lienCree }: { lienCree: boolean }) {
   return (
     <form action={envoyer} className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-4" noValidate>
       <p className="text-[13px] font-extrabold text-black">Nouveau lien</p>
-      <div className="mt-3 grid gap-3 md:grid-cols-[1.4fr_1fr_0.9fr]">
+      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_1fr_1fr_0.9fr]">
         <input name="libelle" maxLength={80} required placeholder="Nom du lien (ex. Panélistes FODR-5)" className={styles.champ} aria-label="Nom du lien" />
         <select name="role" defaultValue="" className={styles.champ} aria-label="Rôle sur l'affiche">
           <option value="">Rôle au choix de la personne</option>
@@ -27,10 +27,18 @@ export function FormulaireLienFlasher({ lienCree }: { lienCree: boolean }) {
             </option>
           ))}
         </select>
+        <select name="modele" defaultValue="" className={styles.champ} aria-label="Modèle d'affiche">
+          <option value="">Modèle au choix de la personne</option>
+          {(Object.keys(MODELES_AFFICHE) as ModeleAffiche[]).map((m) => (
+            <option key={m} value={m}>
+              Modèle : {MODELES_AFFICHE[m].nom}
+            </option>
+          ))}
+        </select>
         <input name="expireLe" type="date" className={styles.champ} aria-label="Expire le (facultatif)" title="Expire le (facultatif)" />
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[12px] text-black/45">Rôle réservé : la personne ne peut pas en choisir un autre. Date facultative.</p>
+        <p className="text-[12px] text-black/45">Rôle ou modèle imposé : la personne ne peut pas en choisir un autre. Date facultative.</p>
         <button type="submit" disabled={enCours} className={styles.boutonPrincipal}>
           <Link2 size={15} /> {enCours ? "Création…" : "Générer le lien"}
         </button>
@@ -54,6 +62,7 @@ export type LienFlasherAdmin = {
   libelle: string;
   url: string;
   role: string | null;
+  modele: string | null;
   etat: "actif" | "desactive" | "expire";
   expire: string | null;
   visites: number;
@@ -134,7 +143,7 @@ export function CarteLienFlasher({ l }: { l: LienFlasherAdmin }) {
             <span className={`${styles.pastille} ${e.classe}`}>{e.texte}</span>
           </p>
           <p className="mt-0.5 text-[12px] text-black/45">
-            {l.role ? `Réservé : ${l.role}` : "Rôle au choix"}
+            {l.role ? `Réservé : ${l.role}` : "Rôle au choix"} · {l.modele ? `Modèle ${l.modele}` : "Modèle au choix"}
             {l.expire && ` · jusqu'au ${l.expire}`}
           </p>
         </div>

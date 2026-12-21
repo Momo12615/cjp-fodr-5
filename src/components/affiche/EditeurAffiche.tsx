@@ -1,10 +1,23 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Download, ImagePlus, LoaderCircle, Move, Share2, ZoomIn } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Check, Download, ImagePlus, LoaderCircle, Move, Share2, ZoomIn } from "lucide-react";
 
 import { styles } from "@/components/ui/styles";
-import { AFFICHE, CERCLE_PHOTO, LIMITES_AFFICHE, libellesRole, nomFichierAffiche, placerPhoto, type RoleAffiche } from "@/lib/affiche";
+import {
+  AFFICHE,
+  dansZonePhoto,
+  LIMITES_AFFICHE,
+  libellesRole,
+  MODELE_AFFICHE_PAR_DEFAUT,
+  MODELES_AFFICHE,
+  nomFichierAffiche,
+  placerPhoto,
+  ZONES_PHOTO,
+  type ModeleAffiche,
+  type Recadrage,
+  type RoleAffiche,
+} from "@/lib/affiche";
 
 import {
   chargerRessourcesAffiche,
@@ -51,6 +64,34 @@ function partageDeFichiers(): boolean {
   return partageMemorise;
 }
 
+/** Vignette d'un modèle avec les données en cours (redessinée après une courte pause). */
+function Vignette({
+  modele,
+  ressources,
+  evenement,
+  donnees,
+}: {
+  modele: ModeleAffiche;
+  ressources: RessourcesAffiche | null;
+  evenement: EvenementAffiche;
+  donnees: DonneesAffiche;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext("2d");
+    if (!ctx || !ressources) return;
+    const minuteur = setTimeout(() => {
+      const k = ctx.canvas.width / AFFICHE.largeur;
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      dessinerAffiche(ctx, ressources, evenement, donnees, modele);
+    }, 150);
+    return () => clearTimeout(minuteur);
+  }, [modele, ressources, evenement, donnees]);
+  return <canvas ref={ref} width={216} height={384} className="block aspect-[9/16] w-full rounded-lg bg-black/5" aria-hidden="true" />;
+}
+
+const MODELES = Object.keys(MODELES_AFFICHE) as ModeleAffiche[];
+
 function versBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Image impossible à produire"))), "image/png"),
@@ -66,25 +107,31 @@ export function EditeurAffiche({
   partenaires,
   panels,
   roleImpose,
+  modeleImpose = null,
   surTelechargement,
 }: {
   evenement: EvenementAffiche;
   partenaires: PartenaireAffiche[];
   panels: readonly string[];
   roleImpose: RoleAffiche | null;
+  /** Modèle imposé par le lien : pas de choix proposé. */
+  modeleImpose?: ModeleAffiche | null;
   surTelechargement?: () => unknown;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ressources, setRessources] = useState<RessourcesAffiche | null>(null);
   const [erreurChargement, setErreurChargement] = useState(false);
 
-  const choix = libellesRole(roleImpose);
+  const choix = useMemo(() => libellesRole(roleImpose), [roleImpose]);
   const [nom, setNom] = useState("");
   const [profession, setProfession] = useState("");
   const [roleIndex, setRoleIndex] = useState(0);
   const [panel, setPanel] = useState("");
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const [recadrage, setRecadrage] = useState({ zoom: 1, dx: 0, dy: 0 });
+  const [recadrage, setRecadrage] = useState<Recadrage>({ zoom: 1, dx: 0, dy: 0 });
+  const [modeleChoisi, setModeleChoisi] = useState<ModeleAffiche>(MODELE_AFFICHE_PAR_DEFAUT);
+  const modele = modeleImpose ?? modeleChoisi;
+  const zone = ZONES_PHOTO[modele];
   const [erreurPhoto, setErreurPhoto] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState<"telecharger" | "partager" | null>(null);
   const peutPartager = useSyncExternalStore(sansAbonnement, partageDeFichiers, () => false);
@@ -92,6 +139,7 @@ export function EditeurAffiche({
 
   const role = choix[Math.min(roleIndex, choix.length - 1)];
   const estPaneliste = role.role === "PANELISTE";
+  const libelleRole = role.libelle;
 
   // Chargement unique : police et logos
   useEffect(() => {
@@ -104,24 +152,38 @@ export function EditeurAffiche({
     };
   }, [partenaires]);
 
-
   // Libère la photo précédente
   useEffect(() => () => photo?.image.close(), [photo]);
 
-  // Rendu à chaque changement
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx || !ressources) return;
-    const donnees: DonneesAffiche = {
+  const donnees: DonneesAffiche = useMemo(
+    () => ({
       nom,
       profession,
-      role: role.libelle,
+      role: libelleRole,
       panel: estPaneliste && panel ? panel : undefined,
       photo: photo ? { ...photo, ...recadrage } : null,
-    };
-    dessinerAffiche(ctx, ressources, evenement, donnees);
-  }, [ressources, evenement, nom, profession, role.libelle, estPaneliste, panel, photo, recadrage]);
+    }),
+    [nom, profession, libelleRole, estPaneliste, panel, photo, recadrage],
+  );
+
+  // Rendu à chaque changement
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext("2d");
+    if (!ctx || !ressources) return;
+    dessinerAffiche(ctx, ressources, evenement, donnees, modele);
+  }, [ressources, evenement, donnees, modele]);
+
+  /** Recadrage ramené dans les limites de la zone photo du modèle. */
+  function borner(r: Recadrage, z = zone): Recadrage {
+    if (!photo) return r;
+    const b = placerPhoto(photo, r, z);
+    return { zoom: b.zoom, dx: b.dx, dy: b.dy };
+  }
+
+  function choisirModele(m: ModeleAffiche) {
+    setModeleChoisi(m);
+    setRecadrage((r) => borner(r, ZONES_PHOTO[m]));
+  }
 
   async function choisirPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const fichier = e.target.files?.[0];
@@ -150,7 +212,7 @@ export function EditeurAffiche({
   function debutGlisse(e: React.PointerEvent<HTMLCanvasElement>) {
     if (!photo) return;
     const p = versAffiche(e);
-    if (Math.hypot(p.x - CERCLE_PHOTO.cx, p.y - CERCLE_PHOTO.cy) > CERCLE_PHOTO.r) return;
+    if (!dansZonePhoto(zone, p.x, p.y)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     glisse.current = { x: p.x, y: p.y, dx: recadrage.dx, dy: recadrage.dy };
   }
@@ -159,14 +221,11 @@ export function EditeurAffiche({
     const g = glisse.current;
     if (!g || !photo) return;
     const p = versAffiche(e);
-    const borne = placerPhoto(photo, { zoom: recadrage.zoom, dx: g.dx + p.x - g.x, dy: g.dy + p.y - g.y }, CERCLE_PHOTO.r * 2);
-    setRecadrage({ zoom: borne.zoom, dx: borne.dx, dy: borne.dy });
+    setRecadrage(borner({ zoom: recadrage.zoom, dx: g.dx + p.x - g.x, dy: g.dy + p.y - g.y }));
   }
 
   function zoomer(zoom: number) {
-    if (!photo) return;
-    const borne = placerPhoto(photo, { ...recadrage, zoom }, CERCLE_PHOTO.r * 2);
-    setRecadrage({ zoom: borne.zoom, dx: borne.dx, dy: borne.dy });
+    setRecadrage(borner({ ...recadrage, zoom }));
   }
 
   const manque = !photo ? "Ajoutez votre photo." : nom.trim().length < 2 ? "Écrivez votre nom." : null;
@@ -206,6 +265,34 @@ export function EditeurAffiche({
   return (
     <div className="grid gap-8 md:grid-cols-[1fr_minmax(0,360px)] md:items-start">
       <div className="flex flex-col gap-5">
+        {!modeleImpose && (
+          <fieldset>
+            <legend className={`${styles.libelle} mb-2 block`}>Modèle</legend>
+            <div className="grid grid-cols-3 gap-3">
+              {MODELES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => choisirModele(m)}
+                  aria-pressed={m === modele}
+                  className={`group relative rounded-xl border-2 p-1.5 text-left transition-colors ${
+                    m === modele ? "border-primary bg-primary/[0.06]" : "border-black/10 hover:border-primary/50"
+                  }`}
+                >
+                  <Vignette modele={m} ressources={ressources} evenement={evenement} donnees={donnees} />
+                  <span className="mt-1.5 block truncate px-0.5 text-[12px] font-bold text-black">{MODELES_AFFICHE[m].nom}</span>
+                  <span className="block truncate px-0.5 text-[11px] text-black/45">{MODELES_AFFICHE[m].description}</span>
+                  {m === modele && (
+                    <span className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-black">
+                      <Check size={14} strokeWidth={3} />
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
         <div>
           <span className={`${styles.libelle} mb-2 block`}>Votre photo</span>
           <label className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-black/10 px-4 py-4 text-sm font-semibold text-black/70 transition-colors hover:border-primary hover:bg-primary/[0.04]">

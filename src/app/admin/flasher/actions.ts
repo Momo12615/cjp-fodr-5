@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { Prisma } from "@/generated/prisma/client";
-import { estRoleAffiche } from "@/lib/affiche";
+import { estModeleAffiche, estRoleAffiche } from "@/lib/affiche";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db";
 import { journaliser } from "@/lib/journal";
@@ -16,11 +16,14 @@ export async function creerLienFlasher(_: EtatLienFlasher, formData: FormData): 
   const admin = await exigerAdmin();
   const libelle = String(formData.get("libelle") ?? "").trim().slice(0, 80);
   const roleSaisi = String(formData.get("role") ?? "").trim();
+  const modeleSaisi = String(formData.get("modele") ?? "").trim();
   const expiration = String(formData.get("expireLe") ?? "").trim();
 
   if (libelle.length < 2) return { erreur: "Donnez un nom au lien (ex. « Panélistes FODR-5 »)." };
   if (roleSaisi && !estRoleAffiche(roleSaisi)) return { erreur: "Rôle inconnu." };
   const role = roleSaisi && estRoleAffiche(roleSaisi) ? roleSaisi : null;
+  if (modeleSaisi && !estModeleAffiche(modeleSaisi)) return { erreur: "Modèle inconnu." };
+  const modele = modeleSaisi || null;
   let expireLe: Date | null = null;
   if (expiration) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(expiration)) return { erreur: "Date d'expiration invalide." };
@@ -31,7 +34,7 @@ export async function creerLienFlasher(_: EtatLienFlasher, formData: FormData): 
 
   for (let essai = 0; ; essai++) {
     try {
-      await prisma.lienFlasher.create({ data: { code: genererCodeLien(), libelle, role, expireLe, creeParId: admin.id } });
+      await prisma.lienFlasher.create({ data: { code: genererCodeLien(), libelle, role, modele, expireLe, creeParId: admin.id } });
       break;
     } catch (e) {
       const doublon = e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";

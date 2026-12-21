@@ -2,7 +2,7 @@ import { after, connection } from "next/server";
 import { CircleX } from "lucide-react";
 
 import { EditeurAffiche } from "@/components/affiche/EditeurAffiche";
-import { estRoleAffiche, evenementAffiche, type RoleAffiche } from "@/lib/affiche";
+import { estModeleAffiche, estRoleAffiche, evenementAffiche, type ModeleAffiche, type RoleAffiche } from "@/lib/affiche";
 import { prisma } from "@/lib/db";
 import { codeLienValide, etatLien } from "@/lib/liens";
 import { partenairesPublics } from "@/lib/partenaires";
@@ -31,9 +31,10 @@ export async function PageAffiche({ code }: { code?: string }) {
   const maintenant = await heureRequete();
 
   let roleImpose: RoleAffiche | null = null;
+  let modeleImpose: ModeleAffiche | null = null;
   if (code !== undefined) {
     const lien = codeLienValide(code)
-      ? await prisma.lienFlasher.findUnique({ where: { code }, select: { id: true, actif: true, expireLe: true, role: true } })
+      ? await prisma.lienFlasher.findUnique({ where: { code }, select: { id: true, actif: true, expireLe: true, role: true, modele: true } })
       : null;
     const etat = lien ? etatLien(lien, maintenant) : null;
     if (!lien || etat !== "actif") {
@@ -48,6 +49,7 @@ export async function PageAffiche({ code }: { code?: string }) {
       );
     }
     roleImpose = lien.role && estRoleAffiche(lien.role) ? lien.role : null;
+    modeleImpose = lien.modele && estModeleAffiche(lien.modele) ? lien.modele : null;
     const id = lien.id;
     after(() => prisma.lienFlasher.update({ where: { id }, data: { visites: { increment: 1 } } }).catch(() => undefined));
   }
@@ -69,7 +71,7 @@ export async function PageAffiche({ code }: { code?: string }) {
             J&apos;Y SERAI <span className="font-light italic text-primary">!</span>
           </h1>
           <p className="mt-3 max-w-xl text-sm text-white/65">
-            Créez votre affiche pour le {EVENEMENT.code} ({EVENEMENT.theme}) : ajoutez votre photo, votre nom et votre profession, puis
+            Créez votre affiche pour le {EVENEMENT.code} ({EVENEMENT.theme}) : choisissez un modèle, ajoutez votre photo, votre nom et votre profession, puis
             téléchargez-la et partagez-la en story.
           </p>
         </div>
@@ -80,6 +82,7 @@ export async function PageAffiche({ code }: { code?: string }) {
           partenaires={partenaires}
           panels={EVENEMENT.panels}
           roleImpose={roleImpose}
+          modeleImpose={modeleImpose}
           surTelechargement={code ? compterTelechargementAffiche.bind(null, code) : undefined}
         />
       </div>

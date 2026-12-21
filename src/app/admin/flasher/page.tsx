@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { ExternalLink } from "lucide-react";
 
 import { EditeurAffiche } from "@/components/affiche/EditeurAffiche";
-import { evenementAffiche, messageAffiche, ROLES_AFFICHE } from "@/lib/affiche";
+import { estModeleAffiche, evenementAffiche, messageAffiche, MODELES_AFFICHE, ROLES_AFFICHE } from "@/lib/affiche";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
@@ -26,7 +26,7 @@ async function heureRequete(): Promise<number> {
 async function chargerLiens(origine: string, maintenant: number): Promise<LienFlasherAdmin[]> {
   const liens = await prisma.lienFlasher.findMany({
     orderBy: { createdAt: "desc" },
-    select: { id: true, code: true, libelle: true, role: true, actif: true, expireLe: true, visites: true, telechargements: true },
+    select: { id: true, code: true, libelle: true, role: true, modele: true, actif: true, expireLe: true, visites: true, telechargements: true },
   });
   const periode = formaterPeriode(new Date(`${EVENEMENT.debut}T00:00:00Z`), new Date(`${EVENEMENT.fin}T00:00:00Z`));
   const evenement = { code: EVENEMENT.code, periode, lieu: EVENEMENT.lieu };
@@ -38,6 +38,7 @@ async function chargerLiens(origine: string, maintenant: number): Promise<LienFl
         libelle: l.libelle,
         url,
         role: l.role ? ROLES_AFFICHE[l.role].famille : null,
+        modele: l.modele && estModeleAffiche(l.modele) ? MODELES_AFFICHE[l.modele].nom : null,
         etat: etatLien(l, maintenant),
         expire: l.expireLe ? l.expireLe.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null,
         visites: l.visites,
@@ -64,7 +65,7 @@ export default async function PageFlasher({ searchParams }: PageProps<"/admin/fl
           <div>
             <h2 className="text-lg font-extrabold text-black">Liens « J&apos;y serai ! »</h2>
             <p className="text-sm text-black/55">
-              Chacun crée son affiche (format story, charte {EVENEMENT.code}) avec sa photo, son nom et sa profession. Les logos
+              Chacun crée son affiche (format story, 3 modèles) avec sa photo, son nom et sa profession. Les logos
               des partenaires visibles sont ajoutés automatiquement.
               {liens.length > 0 && (
                 <>
