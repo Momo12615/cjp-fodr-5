@@ -1,33 +1,68 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { BoutonInscription } from "@/components/accueil/BoutonInscription";
+import { CommentCaMarche } from "@/components/accueil/CommentCaMarche";
+import { HeroAccueil } from "@/components/accueil/HeroAccueil";
+import { LiensContact } from "@/components/accueil/LiensContact";
+import { SectionAPropos } from "@/components/accueil/SectionAPropos";
+import { SectionEvenement } from "@/components/accueil/SectionEvenement";
+import { SectionFaq } from "@/components/accueil/SectionFaq";
+import { SectionGalerie } from "@/components/accueil/SectionGalerie";
+import { SectionImpact } from "@/components/accueil/SectionImpact";
+import { SectionParcours } from "@/components/accueil/SectionParcours";
+import { SectionPartenaires } from "@/components/accueil/SectionPartenaires";
+import { SectionProjets } from "@/components/accueil/SectionProjets";
+import { SectionVerification } from "@/components/accueil/SectionVerification";
+import { Statistiques } from "@/components/accueil/Statistiques";
 import { BarreNavigation } from "@/components/public/BarreNavigation";
 import { PiedDePage } from "@/components/public/PiedDePage";
-import { styles } from "@/components/ui/styles";
 import { apercuActive } from "@/lib/apercu";
 
-/** Accueil provisoire : la liste des formations et l'inscription arrivent à l'étape 3. */
+/** Accueil : recherche et téléchargement des certificats, formations, présentation du CJP. */
 export default function Accueil() {
   return (
     <>
       <BarreNavigation />
-      <main className="circuit-bg flex flex-1 flex-col items-center justify-center px-4 pb-16 pt-[140px] text-center">
-        <div className="relative z-[2] flex max-w-3xl flex-col items-center gap-6">
-          <h1 className="text-[2.2rem] font-extrabold leading-[1.1] tracking-tighter text-black md:text-[3.5rem]">
-            CERTIFICATS DE <span className="font-light italic text-primary">FORMATION</span>
-          </h1>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.4em] text-black/50">
-            Club des Jeunes Programmeurs · Université de Labé
-          </p>
-          <p className="max-w-xl text-base text-black/60">
-            Inscrivez-vous aux formations du CJP et récupérez votre certificat en ligne. Les inscriptions ouvriront
-            bientôt sur cette plateforme.
-          </p>
-          {apercuActive() && (
-            <Link href="/apercu" className={styles.boutonPrincipal}>
-              Tester le moteur de certificats
+      <main className="flex flex-1 flex-col">
+        <HeroAccueil
+          inscription={
+            <Suspense fallback={null}>
+              <BoutonInscription />
+            </Suspense>
+          }
+          statistiques={
+            <Suspense fallback={null}>
+              <Statistiques />
+            </Suspense>
+          }
+        />
+        <CommentCaMarche />
+        <SectionVerification />
+        <Suspense fallback={null}>
+          <SectionEvenement />
+        </Suspense>
+        <Suspense fallback={null}>
+          <SectionAPropos />
+        </Suspense>
+        <SectionParcours />
+        <SectionImpact />
+        <SectionProjets />
+        <Suspense fallback={null}>
+          <SectionGalerie />
+        </Suspense>
+        <Suspense fallback={null}>
+          <SectionPartenaires />
+        </Suspense>
+        <SectionFaq contact={<LiensContact />} />
+        {apercuActive() && (
+          <p className="bg-white pb-10 text-center text-xs text-black/40">
+            Développement :{" "}
+            <Link href="/apercu" className="underline hover:text-primary">
+              tester le moteur de certificats
             </Link>
-          )}
-        </div>
+          </p>
+        )}
       </main>
       <PiedDePage />
     </>

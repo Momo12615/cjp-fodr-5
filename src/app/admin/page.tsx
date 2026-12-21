@@ -13,12 +13,13 @@ export const instant = false;
 export default async function TableauDeBord() {
   await exigerAdmin();
 
-  const [formations, ouvertes, candidats, enAttente, certificats, recentes] = await Promise.all([
+  const [formations, ouvertes, candidats, enAttente, certificats, usage, recentes] = await Promise.all([
     prisma.formation.count(),
     prisma.formation.count({ where: { inscriptionsOuvertes: true } }),
     prisma.candidat.count(),
     prisma.inscription.count({ where: { statut: "EN_ATTENTE" } }),
     prisma.certificat.count({ where: { revoque: false } }),
+    prisma.certificat.aggregate({ _sum: { telechargements: true, verifications: true } }),
     prisma.formation.findMany({
       orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
       take: 6,
@@ -32,11 +33,13 @@ export default async function TableauDeBord() {
     { libelle: "Candidats", valeur: candidats },
     { libelle: "Inscriptions en attente", valeur: enAttente, pastille: enAttente > 0 ? "À traiter" : undefined },
     { libelle: "Certificats délivrés", valeur: certificats },
+    { libelle: "Téléchargements", valeur: usage._sum.telechargements ?? 0 },
+    { libelle: "Vérifications", valeur: usage._sum.verifications ?? 0 },
   ];
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
         {stats.map((s) => (
           <div key={s.libelle} className="flex min-h-[88px] flex-col justify-between rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
             <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{s.libelle}</span>

@@ -80,8 +80,12 @@ model Certificat {
   inscriptionId   String      @unique
   /// Nom figé au moment de la délivrance
   nomAffiche      String
+  /// nomAffiche en minuscules sans accents, pour la recherche publique (voir src/lib/recherche.ts)
+  nomNormalise    String
   delivreLe       DateTime    @default(now())
   telechargements Int         @default(0)
+  /// Nombre d'ouvertures de la page /verifier/{code} (QR code scanné ou code saisi)
+  verifications   Int         @default(0)
   revoque         Boolean     @default(false)
   /// Importé depuis l'ancien système
   historique      Boolean     @default(false)

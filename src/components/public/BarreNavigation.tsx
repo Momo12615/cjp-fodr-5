@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
+import { BoutonInscription } from "@/components/accueil/BoutonInscription";
 import { Logo } from "@/components/Logo";
 
 /** Barre de navigation publique, d'après la Navbar du site CJP. */
@@ -19,7 +21,10 @@ export function BarreNavigation() {
           </span>
         </div>
 
-        <div className="flex flex-1 items-center justify-end">
+        <div className="flex flex-1 items-center justify-end gap-3">
+          <Suspense fallback={null}>
+            <BoutonInscription variante="navigation" />
+          </Suspense>
           <Link
             href="/connexion"
             className="btn-primary whitespace-nowrap rounded-full px-7 py-2.5 text-[12px] font-semibold uppercase tracking-[0.2em] hover:brightness-110"

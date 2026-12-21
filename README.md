@@ -5,9 +5,10 @@ qui remplace les deux applications Flask de `GenerateurCertificats/`.
 
 **État :**
 - étape 1 terminée : moteur PDF ;
-- étape 2 terminée : base de données, connexion des administrateurs, gestion des formations.
+- étape 2 terminée : base de données, connexion des administrateurs, gestion des formations ;
+- reprise de l'historique et accueil public : recherche, téléchargement et vérification des certificats.
 
-Restent : inscriptions des candidats, délivrance des certificats, reprise de l'historique.
+Restent : inscriptions des candidats, délivrance des nouveaux certificats depuis l'administration.
 
 ## Démarrer
 
@@ -71,6 +72,114 @@ Reprise du site officiel du CJP (`cjp-front`) :
 Les classes communes sont dans `src/components/ui/styles.ts` et `src/app/globals.css`.
 Différence volontaire : le site CJP désactive la sélection de texte et masque les barres
 de défilement. Ces réglages n'ont pas été repris, car ils gênent l'accessibilité.
+
+## Accueil public et recherche de certificats
+
+L'accueil (`/`) affiche un nuage de particules Three.js (`src/components/accueil/ParticulesTexte.tsx`,
+avec `particules/formes.ts`, `particules/shaders.ts`, `particules/signaux.ts`), animé avec GSAP :
+- **Formes, en boucle** : CJP → FODR-5 → logo officiel → les deux portraits → CJP… La légende du haut change
+  avec chaque forme (texte brouillé avec ScrambleText).
+- **Portraits** :
+  - les particules se placent selon le contraste local de la photo (traits du visage, silhouette) et prennent
+    la couleur réelle du pixel, réchauffée vers l'orange ;
+  - les originaux sont dans `assets/images/` et ne sont pas servis au navigateur ;
+  - le site utilise des versions détourées et réduites à 360 px : `public/images/*.webp`, listées dans
+    `PHOTOS` (`particules/formes.ts`) ;
+  - pour changer une photo, il faut la détourer (fond transparent) et la remplacer dans `public/images/`.
+- **Une transition différente à chaque changement** : explosion en tourbillon, vortex, vague, gravité,
+  glitch (grille de pixels), pluie de code, hélice d'ADN.
+- **Rendu** :
+  - halo lumineux (bloom) et traînées pendant les transitions, seulement sur les écrans larges ;
+  - dégradé orange → or → reflet blanc qui balaie la forme ;
+  - lettres en volume qui oscillent lentement ;
+  - étincelles qui se détachent et retombent ;
+  - même luminosité d'une forme à l'autre, quelle que soit sa surface.
+- **Interactions** :
+  - anneau aimanté qui tourne autour du pointeur, avec une parallaxe ;
+  - onde de choc au clic ;
+  - onde circulaire à chaque frappe dans la recherche ;
+  - **coche ✓** quand un certificat est trouvé, puis reprise de la boucle ;
+  - dispersion des particules au défilement ;
+  - inclinaison du téléphone sur Android. Sur iPhone, il faudrait une autorisation explicite : ce n'est pas
+    activé.
+- Écran d'ouverture repris du site CJP (une fois par session), titres révélés lettre à lettre (SplitText),
+  section « Comment ça marche » révélée au défilement (ScrollTrigger).
+
+L'animation s'arrête quand le héros sort de l'écran ou que l'onglet est caché. Sur mobile : 4 200 particules
+(10 000 sur un écran large), sans bloom ni traînées. Avec « réduire les animations », CJP reste fixe. Sans
+WebGL, un texte « CJP » ordinaire est affiché.
+
+### Sections de l'accueil et contenu éditable
+
+Dans l'ordre :
+- héros : particules, recherche, bouton « S'inscrire » quand une formation est ouverte, chiffres clés, bouton
+  pause de l'animation ;
+- « Comment ça marche » ;
+- bandeau « Vérifiez un certificat » (recruteurs) ;
+- prochaine édition (`#evenement`) : FODR-5, du 7 au 8 mai 2027 à l'Université de Labé, avec compte à
+  rebours, puis les formations au programme (cartes lues dans la base, ou « programme annoncé ici ») ; une
+  puce « J-n » rappelle l'événement sous la recherche ;
+- « À propos du CJP » : mission, slogan et objectifs (site officiel), ambition, activités et chiffres clés
+  (CJP Magazine), puis bilan des éditions calculé dans la base ;
+- « Notre parcours » (`#parcours`) : frise 2023 → 2026, un onglet par édition (thème, chiffres, citation,
+  photos dans `public/images/editions`) ;
+- impact sur l'emploi (`#impact`) : stages 15 → 108 et anneau « Que deviennent nos anciens ? » ;
+- projets étudiants 2026 et témoignage d'un ancien (`#projets`) ;
+- « FODR-4 en images » (`#galerie`) : 9 photos, puis « Voir toutes les photos », visionneuse plein écran
+  (flèches du clavier, balayage, Échap) ;
+- partenaires (logos qui défilent à partir de 4, grille en dessous) et formateurs ;
+- questions fréquentes et contact ;
+- pied de page.
+
+Les textes et chiffres des sections parcours, impact et projets viennent de la vidéo « CJP Magazine
+2023–2026 » (`assets/`) ; ils se modifient dans `site.ts` (`PARCOURS`, `IMPACT`, `PROJETS_ETUDIANTS`,
+`TEMOIGNAGE_ALUMNI`, `CHIFFRES_CLES`).
+
+Le contenu éditable est réuni dans **`src/lib/site.ts`** : événement (`EVENEMENT` : code, dates, lieu, thème, panels),
+édition précédente, contacts (e-mail, téléphone, WhatsApp), réseaux, site officiel, hébergeur, noms et rôles
+des portraits, photos du CJP, noms et liens des partenaires, formateurs. **Un champ vide n'est pas affiché** :
+les sections partenaires et formateurs restent masquées tant qu'elles sont vides.
+
+Photos et logos : déposez les images (JPG, PNG ou WebP) dans **`public/fodr-4/`** pour la galerie et dans
+**`public/logo_partenaire/`** pour les partenaires. Elles sont triées par nom de fichier ; les doublons exacts
+sont ignorés. Le nom affiché d'un partenaire vient du nom de fichier (`orange-guinee.png` → « Orange
+Guinee ») ; pour le corriger ou ajouter un lien, renseignez `PARTENAIRES_INFOS` dans `site.ts`. **Les dossiers
+sont lus au `build`** : après un ajout, relancez `npm run build` (ou redéployez).
+
+Les formations de l'accueil sont lues dans la base et mises en cache (étiquette `formations-publiques`). Les
+actions de l'administration (créer, modifier, ouvrir ou fermer les inscriptions, supprimer) invalident ce
+cache : l'accueil se met à jour aussitôt.
+
+Les compteurs de téléchargements et de vérifications par certificat s'affichent dans le tableau de bord. Une
+vérification est comptée à chaque ouverture de `/verifier/{code}` ; les liens de la recherche ne préchargent
+pas cette page.
+
+Aperçu de partage : l'image est générée par `src/app/opengraph-image.tsx`. **Au déploiement, définissez
+`SITE_URL`** (par exemple `https://certificats.exemple.org`), sinon les liens de l'aperçu pointent vers
+localhost.
+
+Recherche (`/api/recherche?q=`) : par nom (tous les mots doivent figurer, sans accents ni casse) ou par code
+`CJP-26-XXXXXX`. Pour qu'on ne puisse pas aspirer la liste des participants : au moins 3 caractères, au plus
+8 résultats et 30 recherches par minute et par adresse IP. Téléchargement : `/api/certificats/{code}`
+(20 par minute et par IP), le PDF est régénéré à chaque fois. Vérification : `/verifier/{code}`, la page vers
+laquelle pointe le QR code.
+
+La limitation est gardée en mémoire : elle vaut par instance du serveur. Sur un hébergement à plusieurs
+instances (serverless), il faudra un stockage partagé (Redis / Upstash, par exemple).
+
+Les chiffres de l'accueil sont mis en cache une heure. Ils sont calculés au `build`, qui doit donc pouvoir
+joindre la base (sinon ils sont simplement masqués).
+
+### Reprise de l'historique
+
+```bash
+npm run historique -- ../GenerateurCertificats/certificat_telecharger/cache.json --essai   # simulation
+npm run historique -- ../GenerateurCertificats/certificat_telecharger/cache.json
+```
+
+Le script crée les candidats, les inscriptions (statut PRESENT) et les certificats (`historique = true`), avec de
+nouveaux codes vérifiables. Les doublons (même nom, même formation) sont ignorés. Le script refuse de tourner une
+seconde fois. Résultat de la reprise de FODR-4 : 1 430 certificats (59 doublons et 1 nom non détecté ignorés).
 
 ## Réseau local : IPv6 et délais
 

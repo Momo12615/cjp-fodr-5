@@ -12,16 +12,19 @@
     "exemples": "tsx scripts/generer-exemples.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "postinstall": "prisma generate",
-    "db:migrate": "prisma migrate dev",
+    "db:migrate": "prisma migrate dev && prisma generate",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "admin:creer": "tsx scripts/creer-admin.ts"
+    "admin:creer": "tsx scripts/creer-admin.ts",
+    "historique": "tsx scripts/importer-historique.ts"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@pdf-lib/fontkit": "^1.1.1",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "gsap": "^3.15.1",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "pdf-lib": "^1.17.1",
@@ -29,6 +32,7 @@
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -38,6 +42,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "dotenv": "^18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",

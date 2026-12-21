@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { Prisma } from "@/generated/prisma/client";
@@ -16,6 +16,7 @@ import {
   type SaisieFormation,
 } from "@/lib/formations";
 import { journaliser } from "@/lib/journal";
+import { TAG_FORMATIONS } from "@/lib/accueil";
 
 export type EtatFormulaireFormation = {
   erreurs?: ErreursFormation;
@@ -72,6 +73,7 @@ export async function creerFormation(_: EtatFormulaireFormation, formData: FormD
 
   await journaliser(admin.id, "FORMATION_CREEE", id, { titre: v.donnees.titre });
   revalidatePath("/admin", "layout");
+  updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
   redirect(`/admin/formations/${id}?cree=1`);
 }
 
@@ -97,6 +99,7 @@ export async function modifierFormation(
 
   await journaliser(admin.id, "FORMATION_MODIFIEE", id, { titre: v.donnees.titre });
   revalidatePath("/admin", "layout");
+  updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
   return { saisie, succes: "Modifications enregistrées." };
 }
 
@@ -105,6 +108,7 @@ export async function basculerInscriptions(id: string, ouvrir: boolean): Promise
   await prisma.formation.update({ where: { id }, data: { inscriptionsOuvertes: ouvrir } });
   await journaliser(admin.id, ouvrir ? "FORMATION_INSCRIPTIONS_OUVERTES" : "FORMATION_INSCRIPTIONS_FERMEES", id);
   revalidatePath("/admin", "layout");
+  updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
 }
 
 export async function supprimerFormation(id: string): Promise<{ erreur?: string }> {
@@ -121,5 +125,6 @@ export async function supprimerFormation(id: string): Promise<{ erreur?: string 
   await prisma.formation.delete({ where: { id } });
   await journaliser(admin.id, "FORMATION_SUPPRIMEE", id, { titre: f.titre });
   revalidatePath("/admin", "layout");
+  updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
   redirect("/admin/formations");
 }

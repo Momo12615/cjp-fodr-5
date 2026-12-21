@@ -8,10 +8,23 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
+const DESCRIPTION =
+  "Retrouvez, téléchargez et vérifiez les certificats des formations du Club des Jeunes Programmeurs (CJP), Université de Labé.";
+
 export const metadata: Metadata = {
+  // Adresse publique du site (liens absolus des aperçus de partage), à définir au déploiement.
+  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
   title: { default: "Certificats CJP", template: "%s · CJP" },
-  description: "Inscriptions aux formations et certificats du Club des Jeunes Programmeurs",
+  description: DESCRIPTION,
   icons: { icon: "/logo.png" },
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    siteName: "Certificats CJP",
+    title: "Certificats du CJP",
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image", title: "Certificats du CJP", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

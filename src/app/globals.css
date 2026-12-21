@@ -153,3 +153,53 @@ button {
 .shadow-linkedin:hover {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
 }
+
+/* Accueil : grille du héros et halo de la barre de recherche */
+.hero-grille {
+  background-image:
+    linear-gradient(rgba(255, 152, 0, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 152, 0, 0.07) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 35%, #000 20%, transparent 70%);
+}
+
+.recherche-halo::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(220px circle at var(--x, 50%) var(--y, 50%), rgba(255, 152, 0, 0.9), transparent 70%);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.recherche-halo:hover::before,
+.recherche-halo:focus-within::before {
+  opacity: 1;
+}
+
+/* « CJP » lumineux affiché le temps que Three.js se charge (et sans WebGL) */
+.cjp-attente {
+  text-shadow:
+    0 0 24px rgba(255, 152, 0, 0.55),
+    0 0 80px rgba(255, 152, 0, 0.35);
+  animation: cjp-respire 2.4s ease-in-out infinite;
+}
+@keyframes cjp-respire {
+  50% {
+    filter: brightness(1.25);
+    text-shadow:
+      0 0 32px rgba(255, 152, 0, 0.75),
+      0 0 120px rgba(255, 152, 0, 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cjp-attente {
+    animation: none;
+  }
+}
