@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GraduationCap, Pencil, Plus } from "lucide-react";
 
+import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
@@ -81,11 +82,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
         </Link>
       </div>
 
-      {message && (
-        <p role="status" className={styles.alerteSucces}>
-          {MESSAGES[message]}
-        </p>
-      )}
+      {message && <NotificationDepuisUrl titre={MESSAGES[message]} parametres={Object.keys(MESSAGES)} />}
 
       <section className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
         {formations.length === 0 ? (

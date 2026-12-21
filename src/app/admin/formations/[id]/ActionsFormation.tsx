@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Lock, LockOpen, Trash } from "lucide-react";
 
+import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 
 import { basculerInscriptions, supprimerFormation } from "../actions";
@@ -19,19 +20,30 @@ export function ActionsFormation({
   inscrits: number;
 }) {
   const [enCours, demarrer] = useTransition();
-  const [erreur, setErreur] = useState<string | null>(null);
 
   function basculer() {
-    setErreur(null);
-    demarrer(() => basculerInscriptions(id, !ouvertes));
+    demarrer(async () => {
+      try {
+        await basculerInscriptions(id, !ouvertes);
+        if (ouvertes) notifier.info("Inscriptions fermées", titre);
+        else notifier.succes("Inscriptions ouvertes", titre);
+      } catch {
+        notifier.erreur("L'opération a échoué", "Vérifiez la connexion et réessayez.");
+      }
+    });
   }
 
-  function supprimer() {
-    if (!window.confirm(`Supprimer définitivement la formation « ${titre} » ?`)) return;
-    setErreur(null);
+  async function supprimer() {
+    const ok = await confirmer({
+      titre: "Supprimer cette formation ?",
+      message: `« ${titre} » sera supprimée définitivement.`,
+      libelleConfirmer: "Supprimer",
+      danger: true,
+    });
+    if (!ok) return;
     demarrer(async () => {
       const r = await supprimerFormation(id);
-      if (r?.erreur) setErreur(r.erreur);
+      if (r?.erreur) notifier.erreur("Suppression impossible", r.erreur);
     });
   }
 
@@ -63,11 +75,6 @@ export function ActionsFormation({
       {inscrits > 0 && (
         <p className="text-xs font-semibold text-slate-400">
           Une formation qui a des inscrits ne peut pas être supprimée : fermez plutôt les inscriptions.
-        </p>
-      )}
-      {erreur && (
-        <p role="alert" className={styles.alerteErreur}>
-          {erreur}
         </p>
       )}
     </section>

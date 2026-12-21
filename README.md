@@ -6,9 +6,10 @@ qui remplace les deux applications Flask de `GenerateurCertificats/`.
 **État :**
 - étape 1 terminée : moteur PDF ;
 - étape 2 terminée : base de données, connexion des administrateurs, gestion des formations ;
-- reprise de l'historique et accueil public : recherche, téléchargement et vérification des certificats.
+- reprise de l'historique et accueil public : recherche, téléchargement et vérification des certificats ;
+- inscriptions des candidats : formulaire public, liens à partager, onglet Candidats de l'administration.
 
-Restent : inscriptions des candidats, délivrance des nouveaux certificats depuis l'administration.
+Reste : délivrance des nouveaux certificats depuis l'administration (onglets Certificats, Flasher…).
 
 ## Démarrer
 
@@ -57,8 +58,55 @@ Restent : inscriptions des candidats, délivrance des nouveaux certificats depui
   `src/lib/auth/dal.ts`.
 - **Formations** : création, modification, ouverture et fermeture des inscriptions,
   suppression (refusée s'il y a des inscrits).
+- **Candidats** : liste filtrable (recherche, formation, sexe, licence, département), export CSV,
+  fiche modifiable, inscription par un administrateur (même à une formation fermée au public).
+- **Certificats** : choix du modèle utilisé pour tous les téléchargements (`src/lib/pdf/modeles.ts`),
+  aperçu en PDF (marqué « APERÇU », code inexistant), interrupteur qui ouvre ou ferme le
+  téléchargement sur l'accueil et la page de vérification (la recherche et la vérification restent
+  actives). Réglages stockés dans la table `reglages` (une ligne), mis en cache côté public.
+  Ajouter un modèle : PDF vierge + miniature JPEG dans `assets/modele/`, puis une entrée dans
+  `modeles.ts` et dans `cheminModele` / `cheminMiniature` (`ressources.ts`).
+- **Partenaires** : ajout, modification (nom, type, site web, logo), masquage, ordre d'affichage,
+  suppression. Les logos (PNG, JPEG, WebP ou SVG sans script, 1 Mo au plus, format vérifié au contenu)
+  sont stockés dans **Backblaze B2** (bucket privé, dossier `partenaires/`) et servis par
+  `/api/partenaires/[id]/logo`. Variables : `BACKBLAZE_keyID`, `BACKBLAZE_applicationKey`,
+  `BACKBLAZE_BUCKET_ID`, `BACKBLAZE_BUCKET_NAME` (clé limitée à ce bucket, lecture et écriture).
+  L'accueil est mis à jour aussitôt (étiquette de cache `partenaires-publics`).
 - **Journal** : connexions, échecs et modifications sont tracés dans la table `journal_actions`.
 - Le premier compte créé avec `admin:creer` est super-administrateur.
+
+## Inscriptions
+
+- Champs : nom, prénom(s), sexe, téléphone (obligatoire, **unique**), e-mail (facultatif),
+  licence (L1, L2 ou L3), département (liste `DEPARTEMENTS` de `src/lib/site.ts`, à compléter)
+  et formation à suivre.
+- **Une formation par personne** et par édition (ex. FODR-5), reconnue au numéro de téléphone.
+  Les numéros sont enregistrés au format international (`+224620123456`) : « 620 12 34 56 »,
+  « +224 620… » et « 00224 620… » désignent la même personne.
+- **Validation automatique** : l'inscription est « validée » tout de suite, dans la limite des places
+  (capacité de la formation).
+- Formulaire public : `/inscription` (toutes les formations ouvertes) ; liens à partager créés dans
+  Candidats → « Lien d'inscription » : `/inscription/<code>`, pour toutes les formations ou une seule,
+  avec date d'expiration facultative, désactivables, avec compteur de visites et d'inscriptions,
+  message WhatsApp et QR code prêts à l'emploi. **En production, définir `SITE_URL`** pour que les
+  liens partagés portent le vrai nom de domaine.
+- Protections du formulaire public : 30 envois par 5 minutes par adresse, champ piège contre les
+  robots ; un numéro déjà connu ne permet pas de modifier le nom de la fiche existante.
+
+## Affiches « J'y serai ! » (Flasher)
+
+- Page publique `/affiche` : chacun ajoute sa photo (cadrage par glisser et zoom), son nom, sa
+  profession et son rôle (participant·e, panéliste avec choix du panel, formateur·rice,
+  organisateur·rice), puis télécharge une image **PNG 1080 × 1920** (format story) ou la partage
+  directement depuis le téléphone.
+- Design FODR-5 (verts, feuilles-circuits, orange CJP, police Outfit), logos du CJP et de
+  l'Université de Labé, dates et lieu de `EVENEMENT` (`src/lib/site.ts`), logos des **partenaires
+  visibles** (onglet Partenaires) ; la section est omise s'il n'y en a aucun.
+- **La photo ne quitte pas l'appareil** : l'image est dessinée dans le navigateur
+  (`src/components/affiche/dessinerAffiche.ts`), rien n'est envoyé ni enregistré.
+- Admin → Flasher : liens `/affiche/<code>` à partager (rôle au choix ou réservé, expiration
+  facultative, désactivables), avec compteurs de visites et de téléchargements, message WhatsApp et
+  QR code ; l'éditeur y est aussi disponible pour préparer les affiches des intervenants.
 
 ## Charte graphique
 
@@ -140,11 +188,11 @@ Le contenu éditable est réuni dans **`src/lib/site.ts`** : événement (`EVENE
 des portraits, photos du CJP, noms et liens des partenaires, formateurs. **Un champ vide n'est pas affiché** :
 les sections partenaires et formateurs restent masquées tant qu'elles sont vides.
 
-Photos et logos : déposez les images (JPG, PNG ou WebP) dans **`public/fodr-4/`** pour la galerie et dans
-**`public/logo_partenaire/`** pour les partenaires. Elles sont triées par nom de fichier ; les doublons exacts
-sont ignorés. Le nom affiché d'un partenaire vient du nom de fichier (`orange-guinee.png` → « Orange
-Guinee ») ; pour le corriger ou ajouter un lien, renseignez `PARTENAIRES_INFOS` dans `site.ts`. **Les dossiers
-sont lus au `build`** : après un ajout, relancez `npm run build` (ou redéployez).
+Photos : déposez les images (JPG, PNG ou WebP) dans **`public/fodr-4/`** pour la galerie. Elles sont
+triées par nom de fichier ; les doublons exacts sont ignorés. **Le dossier est lu au `build`** : après un
+ajout, relancez `npm run build` (ou redéployez).
+
+Partenaires : gérés dans **Administration → Partenaires** (voir plus bas), sans redéploiement.
 
 Les formations de l'accueil sont lues dans la base et mises en cache (étiquette `formations-publiques`). Les
 actions de l'administration (créer, modifier, ouvrir ou fermer les inscriptions, supprimer) invalident ce
@@ -241,6 +289,36 @@ python scripts/preparer-modele.py "chemin/vers/templete de formation.pdf"
 
 Les positions des zones effacées (texte, QR code) sont en tête du script ; celles du
 texte écrit sont dans `GABARIT`. Si la mise en page du modèle change, il faut adapter les deux.
+
+### Modèle « Charte CJP »
+
+Deuxième modèle (noir, orange `#ff9800`, police Outfit, motif circuit du site), choisi dans
+Administration → Certificats. Il est construit à partir du modèle classique, dont il reprend
+en vectoriel les logos, signatures et tampon :
+
+```bash
+npm run modele:cjp   # écrit assets/modele/certificat-cjp.pdf
+```
+
+Polices Outfit (licence OFL, `scripts/polices/OFL.txt`) dans `scripts/polices/`. Ce modèle
+décale l'axe du texte et du QR code de 25 pt (`decalageX` dans `src/lib/pdf/modeles.ts`) pour
+centrer le texte dans son cadre. Après modification, régénérer aussi la miniature
+`assets/modele/certificat-cjp-miniature.jpg` (aperçu avec « Prénom Nom », 960 px de large).
+
+### Modèle « FODR-5 · IA & Développement durable »
+
+Troisième modèle, aux couleurs du thème de l'édition (lu dans `EVENEMENT`, `src/lib/site.ts`) :
+feuille dont les nervures sont des pistes de circuit, réseau de neurones pâle, vagues, sceau
+FODR-5 ; vert dominant, accents orange, police Outfit.
+
+```bash
+npm run modele:fodr5   # écrit assets/modele/certificat-fodr5.pdf
+```
+
+C'est un **modèle d'édition** (`edition: "FODR-5"` dans `modeles.ts`) : même choisi dans
+l'administration, il ne s'applique qu'aux certificats des formations du FODR-5. Les autres
+éditions reçoivent le modèle classique (`modelePour`). Les outils communs aux scripts de
+modèles sont dans `scripts/outils-modele.ts`, les polices Outfit dans `scripts/polices/`.
 
 ## Page d'aperçu
 

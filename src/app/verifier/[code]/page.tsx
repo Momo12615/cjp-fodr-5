@@ -9,6 +9,7 @@ import { trouverCertificat } from "@/lib/certificats";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { lireCode } from "@/lib/recherche";
+import { lireReglages } from "@/lib/reglages";
 
 export const metadata: Metadata = { title: "Vérification d’un certificat", robots: { index: false, follow: false } };
 export const instant = false;
@@ -16,7 +17,7 @@ export const instant = false;
 /** Page ouverte en scannant le QR code d'un certificat. */
 export default async function Verifier({ params }: PageProps<"/verifier/[code]">) {
   const code = lireCode((await params).code);
-  const c = code ? await trouverCertificat(code) : null;
+  const [c, reglages] = await Promise.all([code ? trouverCertificat(code) : null, lireReglages()]);
   const valide = !!c && !c.revoque;
 
   // Compteur de vérifications, après l'envoi de la réponse (ne ralentit pas la page).
@@ -45,11 +46,13 @@ export default async function Verifier({ params }: PageProps<"/verifier/[code]">
               <p className="mt-6 inline-block rounded-full bg-gray-100 px-4 py-1.5 font-mono text-xs font-bold tracking-widest text-gray-600">
                 {c.code}
               </p>
-              <div className="mt-8">
-                <a href={`/api/certificats/${c.code}`} className="btn-primary inline-flex items-center gap-2 rounded-full px-7 py-3 text-[12px] font-black uppercase tracking-[0.2em]">
-                  <Download size={16} /> Télécharger
-                </a>
-              </div>
+              {reglages.telechargementsOuverts && (
+                <div className="mt-8">
+                  <a href={`/api/certificats/${c.code}`} className="btn-primary inline-flex items-center gap-2 rounded-full px-7 py-3 text-[12px] font-black uppercase tracking-[0.2em]">
+                    <Download size={16} /> Télécharger
+                  </a>
+                </div>
+              )}
             </>
           ) : (
             <>

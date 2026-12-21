@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Award, CalendarDays, Download, ExternalLink, GraduationCap, Mail, Pencil, Phone, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Award, CalendarDays, Download, ExternalLink, GraduationCap, Link2, Mail, Pencil, Phone, ShieldCheck } from "lucide-react";
 
+import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
-import { nomComplet, type SaisieCandidat } from "@/lib/candidats";
+import { nomComplet, SEXES, type SaisieCandidat } from "@/lib/candidats";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { formaterTelephone } from "@/lib/telephone";
 
 import { FenetreCandidat, SuppressionCandidat } from "./FicheCandidat";
 
@@ -32,6 +34,7 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
   const p = await searchParams;
   const enModification = un(p.modifier) === "1";
   const enregistre = un(p.enregistre) === "1";
+  const inscrit = un(p.inscrit) === "1";
   const certificatsMaj = Number.parseInt(un(p.certificats), 10) || 0;
 
   const c = await prisma.candidat.findUnique({
@@ -40,14 +43,19 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
       id: true,
       prenom: true,
       nom: true,
+      sexe: true,
       email: true,
       telephone: true,
+      licence: true,
+      departement: true,
       createdAt: true,
       inscriptions: {
         orderBy: { createdAt: "asc" },
         select: {
           id: true,
           statut: true,
+          createdAt: true,
+          lien: { select: { libelle: true } },
           formation: { select: { id: true, titre: true, dateDebut: true, dateFin: true, evenement: true } },
           certificat: {
             select: { code: true, nomAffiche: true, delivreLe: true, telechargements: true, verifications: true, revoque: true, historique: true },
@@ -63,8 +71,11 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
   const initiale: SaisieCandidat = {
     prenom: c.prenom,
     nom: c.nom,
+    sexe: c.sexe ?? "",
+    telephone: formaterTelephone(c.telephone),
     email: c.email ?? "",
-    telephone: c.telephone ?? "",
+    licence: c.licence ?? "",
+    departement: c.departement ?? "",
     majCertificats: true,
   };
   const initiales = nom
@@ -85,12 +96,17 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
       </div>
 
       {enregistre && (
-        <p role="status" className={styles.alerteSucces}>
-          Fiche enregistrée.
-          {certificatsMaj > 0 &&
-            ` Nom mis à jour sur ${certificatsMaj} certificat${certificatsMaj > 1 ? "s" : ""}.`}
-        </p>
+        <NotificationDepuisUrl
+          titre="Fiche enregistrée"
+          message={
+            certificatsMaj > 0
+              ? `Nom mis à jour sur ${certificatsMaj} certificat${certificatsMaj > 1 ? "s" : ""}.`
+              : undefined
+          }
+          parametres={["enregistre", "certificats"]}
+        />
       )}
+      {inscrit && <NotificationDepuisUrl titre="Candidat inscrit" message="Inscription validée." parametres={["inscrit"]} />}
 
       {/* En-tête */}
       <section className="relative overflow-hidden rounded-3xl bg-black px-6 py-7 text-white md:px-8">
@@ -111,8 +127,8 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
                 </a>
               )}
               {c.telephone && (
-                <a href={`tel:${c.telephone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-1.5 hover:text-primary">
-                  <Phone size={14} /> {c.telephone}
+                <a href={`tel:${c.telephone}`} className="inline-flex items-center gap-1.5 hover:text-primary">
+                  <Phone size={14} /> {formaterTelephone(c.telephone)}
                 </a>
               )}
               <span className="inline-flex items-center gap-1.5">
@@ -158,6 +174,16 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
                           <p className="text-[12px] text-black/45">
                             {formaterPeriode(i.formation.dateDebut, i.formation.dateFin)}
                             {i.formation.evenement && ` · ${i.formation.evenement}`}
+                          </p>
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-black/40">
+                            {i.lien ? (
+                              <>
+                                <Link2 size={11} /> Via le lien « {i.lien.libelle} »
+                              </>
+                            ) : (
+                              "Inscrit"
+                            )}{" "}
+                            le {i.createdAt.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
                           </p>
                         </div>
                       </div>
@@ -205,13 +231,16 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
         {/* Fiche */}
         <div className="flex flex-col gap-6">
           <section className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
-            <h2 className="text-[15px] font-extrabold text-black">Identité et contact</h2>
+            <h2 className="text-[15px] font-extrabold text-black">Identité et études</h2>
             <dl className="mt-4 flex flex-col gap-3 text-sm">
               {[
-                ["Prénom(s)", c.prenom],
                 ["Nom", c.nom],
+                ["Prénom(s)", c.prenom],
+                ["Sexe", c.sexe ? SEXES[c.sexe] : null],
+                ["Téléphone", formaterTelephone(c.telephone)],
                 ["E-mail", c.email],
-                ["Téléphone", c.telephone],
+                ["Licence", c.licence],
+                ["Département", c.departement],
               ].map(([libelle, valeur]) => (
                 <div key={libelle} className="flex justify-between gap-4 border-b border-black/5 pb-3 last:border-0 last:pb-0">
                   <dt className="text-black/45">{libelle}</dt>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BadgeCheck, Download, LoaderCircle, Search, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Clock, Download, LoaderCircle, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
@@ -14,7 +14,7 @@ type Etat =
   | { type: "repos" }
   | { type: "chargement" }
   | { type: "trop-court" }
-  | { type: "resultats"; resultats: ResultatRecherche[]; plus: boolean; requete: string }
+  | { type: "resultats"; resultats: ResultatRecherche[]; plus: boolean; requete: string; telechargement: boolean }
   | { type: "erreur"; message: string };
 
 const DELAI_FRAPPE = 380;
@@ -98,6 +98,7 @@ export function RechercheCertificat() {
         resultats?: ResultatRecherche[];
         plus?: boolean;
         tropCourt?: boolean;
+        telechargement?: boolean;
         erreur?: string;
       };
       if (!reponse.ok) {
@@ -105,7 +106,13 @@ export function RechercheCertificat() {
       } else if (corps.tropCourt) {
         setEtat({ type: "trop-court" });
       } else {
-        setEtat({ type: "resultats", resultats: corps.resultats ?? [], plus: Boolean(corps.plus), requete: q });
+        setEtat({
+          type: "resultats",
+          resultats: corps.resultats ?? [],
+          plus: Boolean(corps.plus),
+          requete: q,
+          telechargement: corps.telechargement !== false,
+        });
         if (corps.resultats?.length) signaler("trouve");
       }
     } catch (e) {
@@ -279,16 +286,23 @@ export function RechercheCertificat() {
                     <BadgeCheck className="h-4 w-4" aria-hidden="true" />
                     Vérifier
                   </Link>
-                  <a
-                    href={`/api/certificats/${r.code}`}
-                    download
-                    className="btn-primary inline-flex items-center gap-2 rounded-full py-[5px] pl-5 pr-[5px] text-[11px] font-semibold uppercase tracking-[0.15em]"
-                  >
-                    Télécharger
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black text-primary">
-                      <Download className="h-4 w-4" aria-hidden="true" />
+                  {etat.telechargement ? (
+                    <a
+                      href={`/api/certificats/${r.code}`}
+                      download
+                      className="btn-primary inline-flex items-center gap-2 rounded-full py-[5px] pl-5 pr-[5px] text-[11px] font-semibold uppercase tracking-[0.15em]"
+                    >
+                      Télécharger
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black text-primary">
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-primary">
+                      <Clock className="h-4 w-4" aria-hidden="true" />
+                      Téléchargement bientôt
                     </span>
-                  </a>
+                  )}
                 </div>
               </div>
             </li>

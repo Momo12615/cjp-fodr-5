@@ -1,22 +1,56 @@
 import { describe, expect, it } from "vitest";
 
-import { celluleCsv, filtreRecherche, ligneCsv, nomComplet, validerCandidat, whereCandidats } from "../src/lib/candidats";
+import {
+  celluleCsv,
+  filtreRecherche,
+  ligneCsv,
+  nomComplet,
+  validerCandidat,
+  validerInscription,
+  whereCandidats,
+} from "../src/lib/candidats";
 
-const base = { prenom: "mamadou  alpha", nom: "DIALLO", email: "", telephone: "", majCertificats: true };
+const base = {
+  prenom: "mamadou  alpha",
+  nom: "DIALLO",
+  sexe: "M",
+  telephone: "620 00 00 00",
+  email: "",
+  licence: "L2",
+  departement: "Informatique",
+  majCertificats: true,
+};
+
+const sansFiltre = { q: "", formation: "", sexe: "", licence: "", departement: "" };
 
 describe("validerCandidat", () => {
-  it("met les noms en forme et vide les champs facultatifs", () => {
-    const r = validerCandidat(base);
-    expect(r).toEqual({
+  it("met les noms en forme, normalise le téléphone et vide l'e-mail facultatif", () => {
+    expect(validerCandidat(base)).toEqual({
       ok: true,
-      donnees: { prenom: "Mamadou Alpha", nom: "Diallo", email: null, telephone: null, majCertificats: true },
+      donnees: {
+        prenom: "Mamadou Alpha",
+        nom: "Diallo",
+        sexe: "M",
+        telephone: "+224620000000",
+        email: null,
+        licence: "L2",
+        departement: "Informatique",
+        majCertificats: true,
+      },
     });
   });
 
-  it("exige un prénom", () => {
-    const r = validerCandidat({ ...base, prenom: "   " });
+  it("exige prénom, sexe, téléphone, licence et département", () => {
+    const r = validerCandidat({ ...base, prenom: "  ", sexe: "", telephone: "", licence: "", departement: "" });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.erreurs.prenom).toBeDefined();
+    if (!r.ok) {
+      expect(Object.keys(r.erreurs).sort()).toEqual(["departement", "licence", "prenom", "sexe", "telephone"]);
+    }
+  });
+
+  it("n'accepte que L1, L2, L3 et les départements de la liste", () => {
+    expect(validerCandidat({ ...base, licence: "M1" }).ok).toBe(false);
+    expect(validerCandidat({ ...base, departement: "Médecine spatiale" }).ok).toBe(false);
   });
 
   it("vérifie l'e-mail et le met en minuscules", () => {
@@ -25,10 +59,19 @@ describe("validerCandidat", () => {
     expect(r.ok && r.donnees.email).toBe("fode@exemple.com");
   });
 
-  it("accepte un numéro guinéen et refuse les lettres", () => {
-    const r = validerCandidat({ ...base, telephone: "+224 620-00-00-00" });
-    expect(r.ok && r.donnees.telephone).toBe("+224 620 00 00 00");
+  it("refuse un numéro avec des lettres", () => {
     expect(validerCandidat({ ...base, telephone: "abc123" }).ok).toBe(false);
+  });
+});
+
+describe("validerInscription", () => {
+  it("exige une formation", () => {
+    const { majCertificats: _m, ...fiche } = base;
+    void _m;
+    const r = validerInscription({ ...fiche, formationId: "" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erreurs.formationId).toBeDefined();
+    expect(validerInscription({ ...fiche, formationId: "f1" }).ok).toBe(true);
   });
 });
 
@@ -58,8 +101,16 @@ describe("recherche admin", () => {
     expect(JSON.stringify(f[0])).toContain('"nomNormalise":{"contains":"cherif"}');
   });
 
-  it("ajoute la formation choisie et ne filtre rien si tout est vide", () => {
-    expect(whereCandidats("", "")).toEqual({ AND: [] });
-    expect(whereCandidats("", "f1")).toEqual({ AND: [{ inscriptions: { some: { formationId: "f1" } } }] });
+  it("ajoute les filtres choisis et ignore les valeurs inconnues", () => {
+    expect(whereCandidats(sansFiltre)).toEqual({ AND: [] });
+    expect(whereCandidats({ ...sansFiltre, formation: "f1", sexe: "F", licence: "L3", departement: "Biologie" })).toEqual({
+      AND: [
+        { inscriptions: { some: { formationId: "f1" } } },
+        { sexe: "F" },
+        { licence: "L3" },
+        { departement: "Biologie" },
+      ],
+    });
+    expect(whereCandidats({ ...sansFiltre, sexe: "toString", licence: "M2", departement: "x" })).toEqual({ AND: [] });
   });
 });

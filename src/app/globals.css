@@ -237,3 +237,29 @@ button {
     animation: none;
   }
 }
+
+/* Notifications (toasts) de l'administration */
+.toast-entree {
+  animation: toast-entree 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes toast-entree {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+.toast-progression {
+  animation-name: toast-progression;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes toast-progression {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-entree {
+    animation: none;
+  }
+}

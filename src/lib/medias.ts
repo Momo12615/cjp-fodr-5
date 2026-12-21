@@ -34,7 +34,6 @@ async function lister(dossierAbsolu: string, prefixeUrl: string): Promise<Media[
 }
 
 const DOSSIER_PHOTOS = path.join(process.cwd(), "public", "fodr-4");
-const DOSSIER_LOGOS = path.join(process.cwd(), "public", "logo_partenaire");
 const EN_DEV = process.env.NODE_ENV === "development";
 
 // En production, lus au build uniquement (cacheLife « max ») : sur un hébergement serverless, public/
@@ -47,18 +46,8 @@ async function photosEnCache(): Promise<Media[]> {
   return lister(DOSSIER_PHOTOS, "/fodr-4");
 }
 
-async function logosEnCache(): Promise<Media[]> {
-  "use cache";
-  cacheLife("max");
-  return lister(DOSSIER_LOGOS, "/logo_partenaire");
-}
-
 /** Photos de l'édition précédente (public/fodr-4). */
 export function photosEditionPrecedente(): Promise<Media[]> {
   return EN_DEV ? lister(DOSSIER_PHOTOS, "/fodr-4") : photosEnCache();
 }
 
-/** Logos des partenaires (public/logo_partenaire). */
-export function logosPartenaires(): Promise<Media[]> {
-  return EN_DEV ? lister(DOSSIER_LOGOS, "/logo_partenaire") : logosEnCache();
-}

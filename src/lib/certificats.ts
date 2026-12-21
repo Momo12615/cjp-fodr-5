@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "./db";
 import { genererCertificat } from "./pdf/genererCertificat";
+import { modelePour, type IdModele } from "./pdf/modeles";
 
 /** Certificat avec tout ce qu'il faut pour l'afficher ou le générer. */
 export async function trouverCertificat(code: string) {
@@ -22,7 +23,8 @@ export async function trouverCertificat(code: string) {
 
 export type CertificatTrouve = NonNullable<Awaited<ReturnType<typeof trouverCertificat>>>;
 
-export async function produirePdf(c: CertificatTrouve, origine: string): Promise<Uint8Array> {
+/** `modeleChoisi` : réglage de l'administration ; un modèle d'édition ne s'applique qu'à son édition. */
+export async function produirePdf(c: CertificatTrouve, origine: string, modeleChoisi: IdModele): Promise<Uint8Array> {
   const f = c.inscription.formation;
   const { pdf } = await genererCertificat({
     nom: c.nomAffiche,
@@ -33,6 +35,7 @@ export async function produirePdf(c: CertificatTrouve, origine: string): Promise
     code: c.code,
     urlVerification: new URL(`/verifier/${c.code}`, origine).toString(),
     delivreLe: c.delivreLe,
+    modele: modelePour(modeleChoisi, f.evenement),
   });
   return pdf;
 }

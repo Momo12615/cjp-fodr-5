@@ -2,7 +2,7 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 
-import { PrismaClient } from "../generated/prisma/client";
+import { Prisma, PrismaClient } from "../generated/prisma/client";
 import { estErreurConnexion } from "./erreurs-db";
 
 /*
@@ -62,10 +62,28 @@ function creerClient() {
 
 type Client = ReturnType<typeof creerClient>;
 
+/**
+ * Empreinte du schéma (modèles et colonnes du client généré). Elle change à chaque
+ * `prisma generate` après une migration.
+ */
+const EMPREINTE_SCHEMA = JSON.stringify(
+  Object.entries(Prisma)
+    .filter(([cle]) => cle === "ModelName" || cle.endsWith("ScalarFieldEnum"))
+    .sort(([a], [b]) => a.localeCompare(b)),
+);
+
 // En développement, le rechargement à chaud recrée les modules : on garde un
-// seul client pour ne pas multiplier les connexions.
-const global = globalThis as unknown as { prismaCjpV2?: Client };
+// seul client pour ne pas multiplier les connexions. Mais un client créé avant une
+// migration ne connaît pas les nouvelles colonnes : on le remplace si le schéma a changé.
+const global = globalThis as unknown as { prismaCjpPartage?: { client?: Client; empreinte?: string } };
 
-export const prisma: Client = global.prismaCjpV2 ?? creerClient();
+function clientPartage(): Client {
+  const enCache = global.prismaCjpPartage;
+  if (enCache?.client && enCache.empreinte === EMPREINTE_SCHEMA) return enCache.client;
+  enCache?.client?.$disconnect().catch(() => undefined);
+  const client = creerClient();
+  global.prismaCjpPartage = { client, empreinte: EMPREINTE_SCHEMA };
+  return client;
+}
 
-if (process.env.NODE_ENV !== "production") global.prismaCjpV2 = prisma;
+export const prisma: Client = process.env.NODE_ENV === "production" ? creerClient() : clientPartage();

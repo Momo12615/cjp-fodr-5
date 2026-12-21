@@ -37,6 +37,12 @@ export default function Confidentialite() {
               <ul className="flex flex-col gap-1">
                 <li>pour chaque participant : nom et prénom, formations suivies ;</li>
                 <li>
+                  lors de l&apos;inscription à une formation : sexe, numéro de téléphone, adresse e-mail (facultative),
+                  niveau de licence et département. Ces informations servent uniquement à organiser les formations
+                  (contacter les inscrits, gérer les places) et à établir des statistiques globales ; elles ne sont
+                  jamais affichées publiquement. Le numéro de téléphone sert aussi à éviter les doubles inscriptions ;
+                </li>
+                <li>
                   pour chaque certificat : le nom imprimé, la formation, la date de délivrance, un code unique et le
                   nombre de téléchargements et de vérifications (sans autre information sur les visiteurs) ;
                 </li>

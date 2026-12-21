@@ -144,6 +144,7 @@ model Admin {
   sessions          Session[]
   actions           JournalAction[]
   liens             LienInscription[]
+  liensFlasher      LienFlasher[]
   createdAt         DateTime          @default(now())
 
   @@map("admins")
@@ -175,4 +176,75 @@ model JournalAction {
 
   @@index([action, cible, createdAt])
   @@map("journal_actions")
+}
+
+/// Réglages globaux de la plateforme : une seule ligne (id = "global").
+model Reglages {
+  id                     String   @id @default("global")
+  /// Modèle de certificat utilisé pour tous les téléchargements (voir src/lib/pdf/modeles.ts)
+  modeleCertificat       String   @default("classique")
+  /// Téléchargement des certificats depuis l'accueil et la page de vérification
+  telechargementsOuverts Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
+
+  @@map("reglages")
+}
+
+enum TypePartenaire {
+  INSTITUTIONNEL
+  SPONSOR
+  TECHNIQUE
+  MEDIA
+  AUTRE
+}
+
+/// Partenaire affiché sur l'accueil. Le logo est stocké dans Backblaze B2 (bucket privé)
+/// et servi par /api/partenaires/[id]/logo.
+model Partenaire {
+  id            String          @id @default(cuid())
+  nom           String
+  siteWeb       String?
+  type          TypePartenaire?
+  visible       Boolean         @default(true)
+  /// Ordre d'affichage (croissant)
+  ordre         Int             @default(0)
+  /// Nom du fichier dans le bucket, ex. partenaires/clx…-a1b2c3.png
+  logoCle       String
+  /// Identifiant de version B2 (nécessaire pour supprimer le fichier)
+  logoFichierId String
+  logoType      String
+  logoLargeur   Int
+  logoHauteur   Int
+  logoTaille    Int
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([visible, ordre])
+  @@map("partenaires")
+}
+
+enum RoleAffiche {
+  PARTICIPANT
+  PANELISTE
+  FORMATEUR
+  ORGANISATEUR
+}
+
+/// Lien partageable vers le générateur d'affiches « J'y serai ! » (onglet Flasher).
+/// Les photos ne quittent jamais le navigateur : seuls des compteurs sont enregistrés.
+model LienFlasher {
+  id              String       @id @default(cuid())
+  code            String       @unique
+  libelle         String
+  /// Rôle imposé par le lien (null : au choix de la personne)
+  role            RoleAffiche?
+  actif           Boolean      @default(true)
+  expireLe        DateTime?
+  visites         Int          @default(0)
+  telechargements Int          @default(0)
+  creePar         Admin?       @relation(fields: [creeParId], references: [id], onDelete: SetNull)
+  creeParId       String?
+  createdAt       DateTime     @default(now())
+
+  @@map("liens_flasher")
 }

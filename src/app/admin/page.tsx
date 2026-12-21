@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import {
   ArrowUpRight,
   Award,
+  Handshake,
   CalendarDays,
   Download,
   ExternalLink,
@@ -17,8 +18,10 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Link2,
   Unlock,
   UserPen,
+  UserPlus,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -45,6 +48,23 @@ const ACTIONS: Record<string, { texte: string; Icone: LucideIcon; ton: string }>
   FORMATION_SUPPRIMEE: { texte: "Formation supprimée", Icone: Trash2, ton: "bg-red-50 text-red-600" },
   CANDIDAT_MODIFIE: { texte: "Candidat modifié", Icone: UserPen, ton: "bg-orange-50 text-orange-600" },
   CANDIDAT_SUPPRIME: { texte: "Candidat supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
+  CANDIDAT_INSCRIT: { texte: "Candidat inscrit", Icone: UserPlus, ton: "bg-green-50 text-green-600" },
+  LIEN_CREE: { texte: "Lien d'inscription créé", Icone: Link2, ton: "bg-orange-50 text-orange-600" },
+  LIEN_ACTIVE: { texte: "Lien réactivé", Icone: Link2, ton: "bg-green-50 text-green-600" },
+  LIEN_DESACTIVE: { texte: "Lien désactivé", Icone: Link2, ton: "bg-slate-100 text-slate-500" },
+  LIEN_SUPPRIME: { texte: "Lien supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
+  MODELE_CERTIFICAT_CHOISI: { texte: "Modèle de certificat choisi", Icone: Award, ton: "bg-orange-50 text-orange-600" },
+  TELECHARGEMENTS_OUVERTS: { texte: "Téléchargements ouverts", Icone: Unlock, ton: "bg-green-50 text-green-600" },
+  TELECHARGEMENTS_FERMES: { texte: "Téléchargements fermés", Icone: Lock, ton: "bg-slate-100 text-slate-500" },
+  PARTENAIRE_AJOUTE: { texte: "Partenaire ajouté", Icone: Handshake, ton: "bg-green-50 text-green-600" },
+  PARTENAIRE_MODIFIE: { texte: "Partenaire modifié", Icone: Handshake, ton: "bg-orange-50 text-orange-600" },
+  PARTENAIRE_SUPPRIME: { texte: "Partenaire supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
+  PARTENAIRE_AFFICHE: { texte: "Partenaire affiché", Icone: Handshake, ton: "bg-green-50 text-green-600" },
+  PARTENAIRE_MASQUE: { texte: "Partenaire masqué", Icone: Handshake, ton: "bg-slate-100 text-slate-500" },
+  FLASHER_LIEN_CREE: { texte: "Lien d'affiche créé", Icone: ScanLine, ton: "bg-orange-50 text-orange-600" },
+  FLASHER_LIEN_ACTIVE: { texte: "Lien d'affiche réactivé", Icone: ScanLine, ton: "bg-green-50 text-green-600" },
+  FLASHER_LIEN_DESACTIVE: { texte: "Lien d'affiche désactivé", Icone: ScanLine, ton: "bg-slate-100 text-slate-500" },
+  FLASHER_LIEN_SUPPRIME: { texte: "Lien d'affiche supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
 };
 
 /** Libellé lisible de l'objet d'une action (titre de formation, nom de candidat…). */

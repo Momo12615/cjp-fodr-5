@@ -49,15 +49,29 @@ export const EVENEMENT = {
   lieu: "Université de Labé",
 };
 
+/**
+ * Départements proposés dans les formulaires d'inscription. Liste de départ d'après les
+ * licences des trois facultés de l'Université de Labé (Sciences et Techniques ; Lettres et
+ * Sciences Humaines ; Sciences Administratives et de Gestion) : à vérifier et compléter.
+ * « Autre » reste toujours en dernier.
+ */
+export const DEPARTEMENTS = [
+  "Informatique",
+  "MIAGE",
+  "Mathématiques",
+  "Biologie",
+  "Sociologie",
+  "Anglais",
+  "Arabe",
+  "Lettres modernes",
+  "Administration publique",
+  "Économie",
+  "Gestion",
+  "Autre",
+] as const;
+
 /** Galerie de l'édition précédente : toutes les images du dossier public/fodr-4 (doublons écartés). */
 export const EDITION_PRECEDENTE = { code: "FODR-4", nom: "4ème édition du Forum du Développement Web et Réseaux" };
-
-/**
- * Partenaires : chaque logo déposé dans public/logo_partenaire est affiché automatiquement.
- * Le nom affiché vient du nom du fichier (« orange-guinee.png » → « Orange Guinee ») ;
- * pour le corriger ou ajouter un lien, renseignez ici le nom du fichier.
- */
-export const PARTENAIRES_INFOS: Record<string, { nom?: string; url?: string }> = {};
 
 /** Phrase affichée sous le titre de la section partenaires (CJP Magazine). */
 export const PARTENAIRES_TEXTE =

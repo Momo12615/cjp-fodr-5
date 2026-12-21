@@ -16,6 +16,7 @@ function Carte({ p, masque }: { p: Partenaire; masque?: boolean }) {
         width={p.largeur}
         height={p.hauteur}
         sizes="224px"
+        unoptimized // logo servi par /api/partenaires/[id]/logo, déjà léger
         className="max-h-16 w-auto object-contain grayscale transition duration-500 group-hover:grayscale-0 md:max-h-20"
       />
     </span>

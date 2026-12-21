@@ -4,11 +4,12 @@
  * Le PDF est entièrement reconstruit à partir des données : rien n'est stocké,
  * le même certificat donne toujours le même rendu.
  */
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import { degrees, PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 
 import { formaterPeriode } from "../dates";
 import { dessinerQr } from "./qr";
+import { MODELES, type IdModele } from "./modeles";
 import { chargerRessources } from "./ressources";
 import { ajusterNom, ajusterParagraphe, largeurLigne, type Mesureur, type Segment } from "./miseEnPage";
 
@@ -27,6 +28,10 @@ export type DonneesCertificat = {
   urlVerification: string;
   /** Date de délivrance, enregistrée dans les métadonnées du PDF. */
   delivreLe?: Date;
+  /** Modèle de fond (par défaut : classique). */
+  modele?: IdModele;
+  /** Texte en filigrane, en travers de la page (aperçus : le document ne peut pas passer pour un vrai). */
+  filigrane?: string;
 };
 
 export type RapportMiseEnPage = {
@@ -105,10 +110,19 @@ export function construireParagraphe(d: Pick<DonneesCertificat, "nom" | "formati
   ];
 }
 
-function dessinerCentre(page: PDFPage, texte: string, police: PDFFont, taille: number, yHaut: number, hauteurPage: number, couleur = NOIR) {
+function dessinerCentre(
+  page: PDFPage,
+  texte: string,
+  police: PDFFont,
+  taille: number,
+  yHaut: number,
+  hauteurPage: number,
+  centreX: number,
+  couleur = NOIR,
+) {
   const largeur = police.widthOfTextAtSize(texte, taille);
   page.drawText(texte, {
-    x: GABARIT.centreX - largeur / 2,
+    x: centreX - largeur / 2,
     y: hauteurPage - yHaut,
     size: taille,
     font: police,
@@ -124,7 +138,7 @@ export async function genererCertificat(
   if (!nom) throw new Error("Le nom est vide");
   if (!formation) throw new Error("L’intitulé de la formation est vide");
 
-  const ressources = await chargerRessources();
+  const ressources = await chargerRessources(d.modele);
   const doc = await PDFDocument.load(ressources.modele);
   doc.registerFontkit(fontkit);
 
@@ -136,12 +150,15 @@ export async function genererCertificat(
 
   const page = doc.getPage(0);
   const hauteur = page.getHeight();
+  // Axe du texte et QR code décalés selon le modèle (même gabarit vertical pour tous).
+  const decalage = MODELES[d.modele ?? "classique"].decalageX;
+  const centreX = GABARIT.centreX + decalage;
 
   // 1. Nom du participant
   const nomAjuste = ajusterNom(nom, (t, taille) => policeNom.widthOfTextAtSize(t, taille), GABARIT.nom);
   const lignesDeBaseNom = nomAjuste.lignes.length === 1 ? [GABARIT.nom.ligneDeBase] : GABARIT.nom.lignesDeBaseDeuxLignes;
   nomAjuste.lignes.forEach((ligne, i) => {
-    dessinerCentre(page, ligne, policeNom, nomAjuste.taille, lignesDeBaseNom[i], hauteur);
+    dessinerCentre(page, ligne, policeNom, nomAjuste.taille, lignesDeBaseNom[i], hauteur, centreX);
   });
 
   // 2. Paragraphe
@@ -151,7 +168,7 @@ export async function genererCertificat(
   const interligne = paragraphe.taille * GABARIT.texte.interligne;
 
   paragraphe.lignes.forEach((ligne, i) => {
-    let x = GABARIT.centreX - largeurLigne(ligne, mesurer, paragraphe.taille) / 2;
+    let x = centreX - largeurLigne(ligne, mesurer, paragraphe.taille) / 2;
     const y = hauteur - (GABARIT.texte.premiereLigneDeBase + i * interligne);
     for (const seg of ligne) {
       const police = seg.italique ? policeItalique : policeTexte;
@@ -162,17 +179,38 @@ export async function genererCertificat(
 
   // 3. QR code de vérification + code lisible en dessous
   const { qr } = GABARIT;
-  dessinerQr(page, d.urlVerification, qr.x, hauteur - qr.haut - qr.cote, qr.cote);
+  const qrX = qr.x + decalage;
+  dessinerQr(page, d.urlVerification, qrX, hauteur - qr.haut - qr.cote, qr.cote);
   const largeurCode = policeTexte.widthOfTextAtSize(d.code, qr.tailleCode);
   page.drawText(d.code, {
-    x: qr.x + qr.cote / 2 - largeurCode / 2,
+    x: qrX + qr.cote / 2 - largeurCode / 2,
     y: hauteur - qr.ligneDeBaseCode,
     size: qr.tailleCode,
     font: policeTexte,
     color: GRIS,
   });
 
-  // 4. Métadonnées
+  // 4. Filigrane éventuel, par-dessus tout le reste
+  if (d.filigrane) {
+    const taille = 120;
+    const largeur = policeNom.widthOfTextAtSize(d.filigrane, taille);
+    const angle = (Math.atan2(hauteur, page.getWidth()) * 180) / Math.PI;
+    const rad = (angle * Math.PI) / 180;
+    // Centre du texte au centre de la page, le long de la diagonale.
+    const x = page.getWidth() / 2 - (Math.cos(rad) * largeur) / 2 + (Math.sin(rad) * taille * 0.35);
+    const y = hauteur / 2 - (Math.sin(rad) * largeur) / 2 - (Math.cos(rad) * taille * 0.35);
+    page.drawText(d.filigrane, {
+      x,
+      y,
+      size: taille,
+      font: policeNom,
+      color: rgb(0.85, 0.1, 0.1),
+      opacity: 0.18,
+      rotate: degrees(angle),
+    });
+  }
+
+  // 5. Métadonnées
   const delivreLe = d.delivreLe ?? new Date();
   doc.setTitle(`Certificat de formation – ${nom}`);
   doc.setAuthor(ORGANISME);

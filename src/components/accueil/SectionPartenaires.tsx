@@ -1,34 +1,17 @@
 import Image from "next/image";
 
-import { logosPartenaires } from "@/lib/medias";
-import { FORMATEURS, PARTENAIRES_INFOS, PARTENAIRES_TEXTE } from "@/lib/site";
+import { partenairesPublics } from "@/lib/partenaires";
+import { FORMATEURS, PARTENAIRES_TEXTE } from "@/lib/site";
 
 import { BandeauPartenaires, type Partenaire } from "./BandeauPartenaires";
 import { Revelation } from "./Revelation";
 
-/** « orange-guinee_2.png » → « Orange Guinee 2 » */
-function nomDepuisFichier(fichier: string): string {
-  return fichier
-    .replace(/\.[a-z0-9]+$/i, "")
-    .replace(/[-_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase());
-}
-
 /**
- * Partenaires (logos de public/logo_partenaire, en bandeau qui défile et en grille)
+ * Partenaires (gérés dans Administration → Partenaires, en bandeau qui défile ou en grille)
  * et formateurs (src/lib/site.ts). Chaque partie n'apparaît que si elle a du contenu.
  */
 export async function SectionPartenaires() {
-  const logos = await logosPartenaires();
-  const partenaires: Partenaire[] = logos.map((l) => ({
-    logo: l.src,
-    nom: PARTENAIRES_INFOS[l.fichier]?.nom ?? nomDepuisFichier(l.fichier),
-    url: PARTENAIRES_INFOS[l.fichier]?.url,
-    largeur: l.largeur,
-    hauteur: l.hauteur,
-  }));
+  const partenaires: Partenaire[] = await partenairesPublics();
 
   if (partenaires.length === 0 && FORMATEURS.length === 0) return null;
 

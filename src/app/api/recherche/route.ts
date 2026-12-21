@@ -4,6 +4,7 @@ import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { adresseClient, autoriser } from "@/lib/limiteur";
 import { analyserRequete, RESULTATS_MAX } from "@/lib/recherche";
+import { lireReglages } from "@/lib/reglages";
 
 export type ResultatRecherche = {
   code: string;
@@ -34,7 +35,8 @@ export async function GET(request: NextRequest) {
     return Response.json({ resultats: [], total: 0, tropCourt: true });
   }
 
-  const trouves = await prisma.certificat.findMany({
+  const [trouves, reglages] = await Promise.all([
+    prisma.certificat.findMany({
     where: {
       revoque: false,
       ...(requete.type === "code"
@@ -48,7 +50,9 @@ export async function GET(request: NextRequest) {
       nomAffiche: true,
       inscription: { select: { formation: { select: { titre: true, dateDebut: true, dateFin: true, evenement: true } } } },
     },
-  });
+    }),
+    lireReglages(),
+  ]);
 
   const resultats: ResultatRecherche[] = trouves.slice(0, RESULTATS_MAX).map((c) => ({
     code: c.code,
@@ -59,7 +63,7 @@ export async function GET(request: NextRequest) {
   }));
 
   return Response.json(
-    { resultats, plus: trouves.length > RESULTATS_MAX },
+    { resultats, plus: trouves.length > RESULTATS_MAX, telechargement: reglages.telechargementsOuverts },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

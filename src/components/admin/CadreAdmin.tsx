@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+
+import { ZoneNotifications } from "@/components/ui/Notifications";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
   Award,
@@ -43,13 +45,13 @@ const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
     elements: [
       { libelle: "Formations", chemin: "/admin/formations", Icone: GraduationCap },
       { libelle: "Candidats", chemin: "/admin/candidats", Icone: Users },
-      { libelle: "Certificats", chemin: "/admin/certificats", Icone: Award, bientot: true },
-      { libelle: "Partenaires", chemin: "/admin/partenaires", Icone: Handshake, bientot: true },
+      { libelle: "Certificats", chemin: "/admin/certificats", Icone: Award },
+      { libelle: "Partenaires", chemin: "/admin/partenaires", Icone: Handshake },
     ],
   },
   {
     titre: "Outils",
-    elements: [{ libelle: "Flasher", chemin: "/admin/flasher", Icone: ScanLine, bientot: true }],
+    elements: [{ libelle: "Flasher", chemin: "/admin/flasher", Icone: ScanLine }],
   },
   {
     titre: "Administration",
@@ -229,6 +231,7 @@ export function CadreAdmin({
           <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 md:px-8 md:pt-8">{children}</div>
         </div>
       </main>
+      <ZoneNotifications />
     </div>
   );
 }

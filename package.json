@@ -10,6 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "exemples": "tsx scripts/generer-exemples.ts",
+    "modele:cjp": "tsx scripts/construire-modele-cjp.ts",
+    "modele:fodr5": "tsx scripts/construire-modele-fodr5.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev && prisma generate",
