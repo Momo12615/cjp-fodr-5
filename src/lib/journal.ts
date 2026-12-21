@@ -10,7 +10,9 @@ export type TypeAction =
   | "FORMATION_MODIFIEE"
   | "FORMATION_INSCRIPTIONS_OUVERTES"
   | "FORMATION_INSCRIPTIONS_FERMEES"
-  | "FORMATION_SUPPRIMEE";
+  | "FORMATION_SUPPRIMEE"
+  | "CANDIDAT_MODIFIE"
+  | "CANDIDAT_SUPPRIME";
 
 export async function journaliser(
   adminId: string | null,

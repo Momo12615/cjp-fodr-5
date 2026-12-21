@@ -65,7 +65,7 @@ export function FormulaireFormation({
   }
 
   return (
-    <form action={envoyer} key={cle} className={`${styles.carte} flex flex-col gap-6 p-6 md:p-8`} noValidate>
+    <form action={envoyer} key={cle} className="flex flex-col gap-6" noValidate>
       {etat.succes && !etat.erreurs && (
         <p role="status" className={styles.alerteSucces}>
           {etat.succes}
@@ -118,7 +118,7 @@ export function FormulaireFormation({
       </label>
 
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 pt-6">
-        <Link href="/admin/formations" className={styles.boutonSecondaire}>
+        <Link href="/admin/formations" scroll={false} className={styles.boutonSecondaire}>
           Annuler
         </Link>
         <button type="submit" disabled={enCours} className={styles.boutonPrincipal}>

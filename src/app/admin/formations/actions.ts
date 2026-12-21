@@ -74,7 +74,7 @@ export async function creerFormation(_: EtatFormulaireFormation, formData: FormD
   await journaliser(admin.id, "FORMATION_CREEE", id, { titre: v.donnees.titre });
   revalidatePath("/admin", "layout");
   updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
-  redirect(`/admin/formations/${id}?cree=1`);
+  redirect("/admin/formations?cree=1");
 }
 
 export async function modifierFormation(
@@ -100,13 +100,15 @@ export async function modifierFormation(
   await journaliser(admin.id, "FORMATION_MODIFIEE", id, { titre: v.donnees.titre });
   revalidatePath("/admin", "layout");
   updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
-  return { saisie, succes: "Modifications enregistrées." };
+  redirect("/admin/formations?modifiee=1"); // ferme la fenêtre de modification
 }
 
 export async function basculerInscriptions(id: string, ouvrir: boolean): Promise<void> {
   const admin = await exigerAdmin();
-  await prisma.formation.update({ where: { id }, data: { inscriptionsOuvertes: ouvrir } });
-  await journaliser(admin.id, ouvrir ? "FORMATION_INSCRIPTIONS_OUVERTES" : "FORMATION_INSCRIPTIONS_FERMEES", id);
+  const f = await prisma.formation.update({ where: { id }, data: { inscriptionsOuvertes: ouvrir }, select: { titre: true } });
+  await journaliser(admin.id, ouvrir ? "FORMATION_INSCRIPTIONS_OUVERTES" : "FORMATION_INSCRIPTIONS_FERMEES", id, {
+    titre: f.titre,
+  });
   revalidatePath("/admin", "layout");
   updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
 }
@@ -126,5 +128,5 @@ export async function supprimerFormation(id: string): Promise<{ erreur?: string 
   await journaliser(admin.id, "FORMATION_SUPPRIMEE", id, { titre: f.titre });
   revalidatePath("/admin", "layout");
   updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
-  redirect("/admin/formations");
+  redirect("/admin/formations?supprimee=1");
 }

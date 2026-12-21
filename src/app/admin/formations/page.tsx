@@ -1,31 +1,69 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Pencil, Plus } from "lucide-react";
+import { GraduationCap, Pencil, Plus } from "lucide-react";
 
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { versIso, type SaisieFormation } from "@/lib/formations";
+import { EVENEMENT } from "@/lib/site";
+
+import { ActionsFormation } from "./[id]/ActionsFormation";
+import { creerFormation, modifierFormation } from "./actions";
+import { FenetreFormation } from "./FenetreFormation";
+import { FormulaireFormation } from "./FormulaireFormation";
 
 export const metadata: Metadata = { title: "Formations" };
 export const instant = false;
 
-export default async function ListeFormations() {
-  await exigerAdmin();
+/** Nouvelle formation : la prochaine édition par défaut (dates, code, lieu de site.ts), modifiable. */
+const PROCHAINE_EDITION: SaisieFormation = {
+  titre: "",
+  description: "",
+  dateDebut: EVENEMENT.debut,
+  dateFin: EVENEMENT.fin,
+  evenement: EVENEMENT.code,
+  lieu: EVENEMENT.lieu,
+  capacite: "",
+  inscriptionsOuvertes: false,
+};
 
-  const formations = await prisma.formation.findMany({
-    orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
-    select: {
-      id: true,
-      titre: true,
-      dateDebut: true,
-      dateFin: true,
-      evenement: true,
-      capacite: true,
-      inscriptionsOuvertes: true,
-      _count: { select: { inscriptions: true } },
-    },
-  });
+const MESSAGES: Record<string, string> = {
+  cree: "Formation créée.",
+  modifiee: "Modifications enregistrées.",
+  supprimee: "Formation supprimée.",
+};
+
+function un(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+}
+
+export default async function ListeFormations({ searchParams }: PageProps<"/admin/formations">) {
+  await exigerAdmin();
+  const p = await searchParams;
+  const nouvelle = un(p.nouvelle) === "1";
+  const aModifier = un(p.modifier);
+  const message = Object.keys(MESSAGES).find((k) => un(p[k]) === "1");
+
+  const [formations, edition] = await Promise.all([
+    prisma.formation.findMany({
+      orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
+      select: {
+        id: true,
+        titre: true,
+        dateDebut: true,
+        dateFin: true,
+        evenement: true,
+        capacite: true,
+        inscriptionsOuvertes: true,
+        _count: { select: { inscriptions: true } },
+      },
+    }),
+    aModifier
+      ? prisma.formation.findUnique({ where: { id: aModifier }, include: { _count: { select: { inscriptions: true } } } })
+      : null,
+  ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -34,57 +72,73 @@ export default async function ListeFormations() {
           <h2 className="text-[2rem] font-extrabold leading-[1.1] tracking-tighter text-black">
             FORMATIONS <span className="font-light italic text-primary">CJP</span>
           </h2>
-          <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.4em] text-black/50">
+          <p className="mt-1 text-sm text-black/50">
             {formations.length} formation{formations.length > 1 ? "s" : ""}
           </p>
         </div>
-        <Link href="/admin/formations/nouvelle" className={styles.boutonPrincipal}>
+        <Link href="/admin/formations?nouvelle=1" scroll={false} className={styles.boutonPrincipal}>
           <Plus size={16} strokeWidth={3} /> Nouvelle formation
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      {message && (
+        <p role="status" className={styles.alerteSucces}>
+          {MESSAGES[message]}
+        </p>
+      )}
+
+      <section className="overflow-hidden rounded-2xl border border-black/5 bg-white shadow-sm">
         {formations.length === 0 ? (
-          <p className="px-6 py-12 text-center text-sm text-gray-400">
-            Aucune formation. Créez la première, ou lancez <code className="rounded bg-gray-100 px-1.5">npm run db:seed</code>{" "}
-            pour importer la liste actuelle.
-          </p>
+          <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-black/[0.04] text-black/30">
+              <GraduationCap size={22} />
+            </span>
+            <p className="text-sm text-black/50">Aucune formation pour l&apos;instant.</p>
+            <Link href="/admin/formations?nouvelle=1" scroll={false} className="text-[13px] font-bold text-primary hover:underline">
+              Créer la première formation
+            </Link>
+          </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className={styles.enteteTableau}>
+            <table className="w-full text-left text-sm">
+              <thead className="bg-black/[0.02] text-[10px] uppercase tracking-[0.15em] text-black/45">
                 <tr>
-                  <th className={styles.celluleEntete}>Formation</th>
-                  <th className={styles.celluleEntete}>Dates</th>
-                  <th className={styles.celluleEntete}>Inscrits</th>
-                  <th className={styles.celluleEntete}>Inscriptions</th>
-                  <th className={`${styles.celluleEntete} text-right`}>Actions</th>
+                  <th className="px-6 py-3 font-bold">Formation</th>
+                  <th className="px-3 py-3 font-bold">Dates</th>
+                  <th className="px-3 py-3 font-bold">Inscrits</th>
+                  <th className="px-3 py-3 font-bold">Inscriptions</th>
+                  <th className="px-6 py-3 text-right font-bold">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-black/5">
                 {formations.map((f) => (
-                  <tr key={f.id} className="hover:bg-gray-50/60">
-                    <td className={`${styles.cellule} max-w-md`}>
-                      <Link href={`/admin/formations/${f.id}`} className="font-bold text-gray-900 hover:text-primary">
+                  <tr key={f.id} className="group hover:bg-primary/[0.03]">
+                    <td className="max-w-md px-6 py-3.5">
+                      <Link
+                        href={`/admin/formations?modifier=${f.id}`}
+                        scroll={false}
+                        className="font-semibold text-black group-hover:text-primary"
+                      >
                         {f.titre}
                       </Link>
-                      {f.evenement && <p className="text-xs font-semibold text-gray-400">{f.evenement}</p>}
+                      {f.evenement && <p className="text-[12px] text-black/45">{f.evenement}</p>}
                     </td>
-                    <td className={`${styles.cellule} whitespace-nowrap`}>{formaterPeriode(f.dateDebut, f.dateFin)}</td>
-                    <td className={styles.cellule}>
-                      <span className="font-bold text-gray-900">{f._count.inscriptions}</span>
-                      {f.capacite && <span className="text-gray-400"> / {f.capacite}</span>}
+                    <td className="whitespace-nowrap px-3 py-3.5 text-black/70">{formaterPeriode(f.dateDebut, f.dateFin)}</td>
+                    <td className="px-3 py-3.5 tabular-nums">
+                      <span className="font-bold text-black">{f._count.inscriptions}</span>
+                      {f.capacite && <span className="text-black/40"> / {f.capacite}</span>}
                     </td>
-                    <td className={styles.cellule}>
+                    <td className="px-3 py-3.5">
                       <span className={`${styles.pastille} ${f.inscriptionsOuvertes ? styles.pastilleSucces : styles.pastilleNeutre}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${f.inscriptionsOuvertes ? "bg-green-500" : "bg-slate-400"}`} />
                         {f.inscriptionsOuvertes ? "Ouvertes" : "Fermées"}
                       </span>
                     </td>
-                    <td className={`${styles.cellule} text-right`}>
+                    <td className="px-6 py-3.5 text-right">
                       <Link
-                        href={`/admin/formations/${f.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-gray-600 hover:bg-primary hover:text-black"
+                        href={`/admin/formations?modifier=${f.id}`}
+                        scroll={false}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-black/60 hover:bg-primary hover:text-black"
                         aria-label={`Modifier ${f.titre}`}
                       >
                         <Pencil size={14} /> Modifier
@@ -96,7 +150,42 @@ export default async function ListeFormations() {
             </table>
           </div>
         )}
-      </div>
+      </section>
+
+      {nouvelle && (
+        <FenetreFormation titre="Nouvelle formation" sousTitre={`${EVENEMENT.code} · ${EVENEMENT.lieu}`}>
+          <FormulaireFormation action={creerFormation} initiale={PROCHAINE_EDITION} libelleBouton="Créer la formation" />
+        </FenetreFormation>
+      )}
+
+      {edition && (
+        <FenetreFormation titre="Modifier la formation" sousTitre={edition.titre}>
+          <div className="flex flex-col gap-6">
+            <FormulaireFormation
+              // Remonte le formulaire si la formation change (ex. ouverture des inscriptions)
+              key={edition.updatedAt.toISOString()}
+              action={modifierFormation.bind(null, edition.id)}
+              initiale={{
+                titre: edition.titre,
+                description: edition.description ?? "",
+                dateDebut: versIso(edition.dateDebut),
+                dateFin: versIso(edition.dateFin),
+                evenement: edition.evenement ?? "",
+                lieu: edition.lieu ?? "",
+                capacite: edition.capacite?.toString() ?? "",
+                inscriptionsOuvertes: edition.inscriptionsOuvertes,
+              }}
+              libelleBouton="Enregistrer"
+            />
+            <ActionsFormation
+              id={edition.id}
+              titre={edition.titre}
+              ouvertes={edition.inscriptionsOuvertes}
+              inscrits={edition._count.inscriptions}
+            />
+          </div>
+        </FenetreFormation>
+      )}
     </div>
   );
 }

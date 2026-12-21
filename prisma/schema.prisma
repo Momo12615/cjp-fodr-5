@@ -18,27 +18,40 @@ enum StatutInscription {
   ABSENT
 }
 
+enum Sexe {
+  M
+  F
+}
+
+/// Niveau d'études du candidat
+enum Licence {
+  L1
+  L2
+  L3
+}
+
 enum RoleAdmin {
   SUPER_ADMIN
   ADMIN
 }
 
 model Formation {
-  id                   String        @id @default(cuid())
-  titre                String        @unique
-  slug                 String        @unique
+  id                   String            @id @default(cuid())
+  titre                String            @unique
+  slug                 String            @unique
   description          String?
   /// Dates sans heure (lues en UTC par formaterPeriode)
-  dateDebut            DateTime      @db.Date
-  dateFin              DateTime      @db.Date
+  dateDebut            DateTime          @db.Date
+  dateFin              DateTime          @db.Date
   /// Ex. « FODR-4 »
   evenement            String?
   lieu                 String?
   capacite             Int?
-  inscriptionsOuvertes Boolean       @default(false)
+  inscriptionsOuvertes Boolean           @default(false)
   inscriptions         Inscription[]
-  createdAt            DateTime      @default(now())
-  updatedAt            DateTime      @updatedAt
+  liens                LienInscription[]
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   @@map("formations")
 }
@@ -47,12 +60,15 @@ model Candidat {
   id           String        @id @default(cuid())
   prenom       String
   nom          String
+  sexe         Sexe?
+  /// Format international sans espaces (+224620000000) : un numéro = un candidat
+  telephone    String?       @unique
   email        String?       @unique
-  telephone    String?
+  licence      Licence?
+  departement  String?
   inscriptions Inscription[]
   createdAt    DateTime      @default(now())
 
-  @@index([telephone])
   @@map("candidats")
 }
 
@@ -63,6 +79,9 @@ model Inscription {
   formation   Formation         @relation(fields: [formationId], references: [id], onDelete: Restrict)
   formationId String
   statut      StatutInscription @default(EN_ATTENTE)
+  /// Lien partagé par lequel l'inscription est arrivée (null : saisie par un admin ou formulaire général)
+  lien        LienInscription?  @relation(fields: [lienId], references: [id], onDelete: SetNull)
+  lienId      String?
   certificat  Certificat?
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
@@ -70,6 +89,26 @@ model Inscription {
   @@unique([candidatId, formationId])
   @@index([formationId, statut])
   @@map("inscriptions")
+}
+
+/// Lien d'inscription partageable (groupes WhatsApp, page Facebook…)
+model LienInscription {
+  id           String        @id @default(cuid())
+  /// Code court de l'adresse publique /inscription/{code}
+  code         String        @unique
+  libelle      String
+  /// Formation imposée ; null : toutes les formations ouvertes
+  formation    Formation?    @relation(fields: [formationId], references: [id], onDelete: Cascade)
+  formationId  String?
+  actif        Boolean       @default(true)
+  expireLe     DateTime?
+  visites      Int           @default(0)
+  inscriptions Inscription[]
+  creePar      Admin?        @relation(fields: [creeParId], references: [id], onDelete: SetNull)
+  creeParId    String?
+  createdAt    DateTime      @default(now())
+
+  @@map("liens_inscription")
 }
 
 model Certificat {
@@ -94,17 +133,18 @@ model Certificat {
 }
 
 model Admin {
-  id                String          @id @default(cuid())
-  email             String          @unique
+  id                String            @id @default(cuid())
+  email             String            @unique
   nom               String
   /// Format : scrypt$N$r$p$sel$empreinte (voir src/lib/auth/motDePasse.ts)
   hashMotDePasse    String
-  role              RoleAdmin       @default(ADMIN)
-  actif             Boolean         @default(true)
+  role              RoleAdmin         @default(ADMIN)
+  actif             Boolean           @default(true)
   derniereConnexion DateTime?
   sessions          Session[]
   actions           JournalAction[]
-  createdAt         DateTime        @default(now())
+  liens             LienInscription[]
+  createdAt         DateTime          @default(now())
 
   @@map("admins")
 }

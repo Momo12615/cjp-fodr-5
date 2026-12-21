@@ -139,12 +139,21 @@ button {
   border-right: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.admin-content-grid {
-  background-color: #fcfcfc;
-  background-image:
-    linear-gradient(#cfcccc 1px, transparent 1px),
-    linear-gradient(90deg, #cfcccc 1px, transparent 1px);
-  background-size: 40px 40px;
+.barre-admin {
+  transform-origin: left center;
+  animation: barre-admin 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes barre-admin {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barre-admin {
+    animation: none;
+  }
 }
 
 .shadow-linkedin {
@@ -200,6 +209,31 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
   .cjp-attente {
+    animation: none;
+  }
+}
+
+/* Fenêtres modales de l'administration */
+.modal-fond {
+  animation: modal-fond 0.2s ease-out both;
+}
+.modal-boite {
+  animation: modal-boite 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes modal-fond {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-boite {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-fond,
+  .modal-boite {
     animation: none;
   }
 }

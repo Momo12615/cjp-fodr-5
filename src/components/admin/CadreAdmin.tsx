@@ -3,37 +3,86 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ComponentType, type ReactNode } from "react";
-import { ChevronRight, ChevronsRight, GraduationCap, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import {
+  Award,
+  ChevronsLeft,
+  GraduationCap,
+  Handshake,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ScanLine,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
 
 import { Logo } from "@/components/Logo";
 
 type ElementMenu = {
   libelle: string;
   chemin: string;
-  Icone: ComponentType<{ size?: number; strokeWidth?: number }>;
+  Icone: ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
   /** Actif uniquement sur le chemin exact (sinon : aussi sur les sous-pages) */
   exact?: boolean;
+  /** Page pas encore construite : pastille « Bientôt » */
+  bientot?: boolean;
 };
 
-const MENU: ElementMenu[] = [
-  { libelle: "Tableau de bord", chemin: "/admin", Icone: LayoutDashboard, exact: true },
-  { libelle: "Formations", chemin: "/admin/formations", Icone: GraduationCap },
+const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
+  {
+    titre: "Général",
+    elements: [
+      { libelle: "Accueil", chemin: "/", Icone: Home, exact: true },
+      { libelle: "Dashboard", chemin: "/admin", Icone: LayoutDashboard, exact: true },
+    ],
+  },
+  {
+    titre: "Gestion",
+    elements: [
+      { libelle: "Formations", chemin: "/admin/formations", Icone: GraduationCap },
+      { libelle: "Candidats", chemin: "/admin/candidats", Icone: Users },
+      { libelle: "Certificats", chemin: "/admin/certificats", Icone: Award, bientot: true },
+      { libelle: "Partenaires", chemin: "/admin/partenaires", Icone: Handshake, bientot: true },
+    ],
+  },
+  {
+    titre: "Outils",
+    elements: [{ libelle: "Flasher", chemin: "/admin/flasher", Icone: ScanLine, bientot: true }],
+  },
+  {
+    titre: "Administration",
+    elements: [{ libelle: "Utilisateurs", chemin: "/admin/utilisateurs", Icone: ShieldCheck, bientot: true }],
+  },
 ];
+
+const TOUS = GROUPES.flatMap((g) => g.elements);
 
 function estActif(e: ElementMenu, chemin: string): boolean {
   return e.exact ? chemin === e.chemin : chemin === e.chemin || chemin.startsWith(`${e.chemin}/`);
 }
 
-function titrePage(chemin: string): string {
-  if (chemin === "/admin/formations/nouvelle") return "Nouvelle formation";
-  if (/^\/admin\/formations\/[^/]+$/.test(chemin)) return "Modifier la formation";
-  return MENU.find((e) => estActif(e, chemin))?.libelle ?? "Administration";
+function titrePage(chemin: string): { section: string; titre: string } {
+  if (chemin === "/admin/formations/nouvelle") return { section: "Formations", titre: "Nouvelle formation" };
+  if (/^\/admin\/formations\/[^/]+$/.test(chemin)) return { section: "Formations", titre: "Modifier la formation" };
+  if (/^\/admin\/candidats\/[^/]+$/.test(chemin)) return { section: "Candidats", titre: "Fiche candidat" };
+  const e = TOUS.find((x) => x.chemin !== "/" && estActif(x, chemin));
+  return { section: "Administration", titre: e?.libelle ?? "Administration" };
+}
+
+function initiales(nom: string): string {
+  return nom
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((m) => m[0]?.toUpperCase())
+    .join("");
 }
 
 /**
- * Cadre de l'administration, reproduit d'après AdminLayout du site CJP :
- * barre latérale sombre repliable, élément actif orange, en-tête blanc flouté,
- * contenu sur fond quadrillé.
+ * Cadre de l'administration : barre latérale noire (logo, onglets groupés, profil),
+ * en-tête fin, contenu sur le fond « circuit » de l'accueil.
  */
 export function CadreAdmin({
   admin,
@@ -47,118 +96,137 @@ export function CadreAdmin({
   const chemin = usePathname();
   const [replie, setReplie] = useState(false);
   const [menuMobile, setMenuMobile] = useState(false);
+  const { section, titre } = titrePage(chemin);
 
   return (
     <div className="flex h-screen overflow-hidden bg-white font-outfit">
-      {/* Voile derrière le menu mobile */}
       {menuMobile && (
         <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm md:hidden" onClick={() => setMenuMobile(false)} aria-hidden />
       )}
 
       {/* Barre latérale */}
       <aside
-        className={`admin-sidebar-dark fixed z-50 flex h-full w-72 flex-col items-stretch px-6 pb-4 pt-6 transition-all duration-500 md:relative
+        className={`fixed z-50 flex h-full w-64 flex-col bg-black text-white transition-all duration-300 md:relative
           ${menuMobile ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
-          ${replie ? "md:w-24 md:items-center md:px-0" : "md:w-72 md:items-stretch md:px-6"}`}
+          ${replie ? "md:w-[76px]" : "md:w-64"}`}
       >
-        <button
-          className="absolute right-4 top-4 text-white/50 hover:text-white md:hidden"
-          onClick={() => setMenuMobile(false)}
-          aria-label="Fermer le menu"
-        >
-          <X size={22} />
-        </button>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-primary/40 via-white/5 to-transparent" />
 
-        <Link href="/" className="mb-6 flex w-full items-center justify-center transition-all duration-500 hover:scale-110" aria-label="Accueil">
-          <Logo hauteur={replie ? 56 : 72} />
-        </Link>
+        <div className={`flex h-20 shrink-0 items-center gap-3 px-5 ${replie ? "md:justify-center md:px-0" : ""}`}>
+          <Logo hauteur={40} />
+          <div className={`leading-tight ${replie ? "md:hidden" : ""}`}>
+            <p className="text-sm font-extrabold tracking-tight">CJP Admin</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">Certificats</p>
+          </div>
+          <button
+            className="ml-auto text-white/50 hover:text-white md:hidden"
+            onClick={() => setMenuMobile(false)}
+            aria-label="Fermer le menu"
+          >
+            <X size={20} />
+          </button>
+        </div>
 
-        <nav className={`flex flex-1 flex-col gap-3 ${replie ? "md:items-center" : ""}`} aria-label="Administration">
-          {MENU.map((e) => {
-            const actif = estActif(e, chemin);
-            return (
-              <Link
-                key={e.chemin}
-                href={e.chemin}
-                title={replie ? e.libelle : undefined}
-                onClick={() => setMenuMobile(false)}
-                aria-current={actif ? "page" : undefined}
-                className={`group relative flex items-center gap-4 transition-all duration-300
-                  ${replie ? "md:h-[52px] md:w-[52px] md:justify-center md:rounded-2xl" : ""}
-                  w-full rounded-2xl px-4 py-3
-                  ${
-                    actif
-                      ? "bg-primary font-black text-black shadow-lg shadow-orange-500/20"
-                      : "text-gray-400 hover:bg-white/5 hover:text-white"
-                  }`}
+        <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Administration">
+          {GROUPES.map((g) => (
+            <div key={g.titre} className="mt-5 first:mt-2">
+              <p
+                className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-white/30 ${replie ? "md:hidden" : ""}`}
               >
-                <span className="transition-transform group-hover:scale-110">
-                  <e.Icone size={22} strokeWidth={actif ? 2.4 : 2} />
-                </span>
-                <span className={`flex flex-1 items-center justify-between ${replie ? "md:hidden" : ""}`}>
-                  <span className="whitespace-nowrap text-[14px] font-bold tracking-tight">{e.libelle}</span>
-                  {actif && <ChevronRight size={18} />}
-                </span>
-              </Link>
-            );
-          })}
+                {g.titre}
+              </p>
+              {replie && <div aria-hidden="true" className="mx-auto mb-2 hidden h-px w-6 bg-white/10 md:block" />}
+              <ul className="flex flex-col gap-0.5">
+                {g.elements.map((e) => {
+                  const actif = estActif(e, chemin);
+                  return (
+                    <li key={e.chemin}>
+                      <Link
+                        href={e.chemin}
+                        title={replie ? e.libelle : undefined}
+                        onClick={() => setMenuMobile(false)}
+                        aria-current={actif ? "page" : undefined}
+                        className={`group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-colors
+                          ${replie ? "md:justify-center md:px-0" : ""}
+                          ${actif ? "bg-white/[0.07] text-white" : "text-white/55 hover:bg-white/[0.04] hover:text-white"}`}
+                      >
+                        {actif && (
+                          <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
+                        )}
+                        <e.Icone
+                          size={19}
+                          strokeWidth={actif ? 2.3 : 1.9}
+                          className={`shrink-0 transition-colors ${actif ? "text-primary" : "group-hover:text-primary"}`}
+                        />
+                        <span className={`flex-1 truncate ${replie ? "md:hidden" : ""}`}>{e.libelle}</span>
+                        {e.bientot && (
+                          <span
+                            className={`rounded-full border border-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/35 ${replie ? "md:hidden" : ""}`}
+                          >
+                            Bientôt
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
 
-        <div className={`mt-auto flex w-full flex-col gap-1 ${replie ? "md:items-center" : ""}`}>
-          <form action={seDeconnecter} className="w-full">
-            <button
-              type="submit"
-              title={replie ? "Déconnexion" : undefined}
-              className={`flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-gray-500 transition-all duration-300 hover:bg-red-500/10 hover:text-red-500
-                ${replie ? "md:h-[52px] md:w-[52px] md:justify-center md:px-0" : ""}`}
+        <div className="shrink-0 border-t border-white/5 p-3">
+          <div className={`flex items-center gap-3 rounded-xl px-2 py-2 ${replie ? "md:justify-center md:px-0" : ""}`}>
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-[13px] font-extrabold text-black"
+              title={replie ? `${admin.nom} · ${admin.email}` : undefined}
             >
-              <LogOut size={22} />
-              <span className={`text-sm font-bold tracking-tight ${replie ? "md:hidden" : ""}`}>Déconnexion</span>
-            </button>
-          </form>
-
+              {initiales(admin.nom) || "A"}
+            </span>
+            <div className={`min-w-0 flex-1 leading-tight ${replie ? "md:hidden" : ""}`}>
+              <p className="truncate text-[13px] font-bold">{admin.nom}</p>
+              <p className="truncate text-[11px] text-white/40">{admin.email}</p>
+            </div>
+            <form action={seDeconnecter} className={replie ? "md:hidden" : ""}>
+              <button
+                type="submit"
+                title="Déconnexion"
+                aria-label="Déconnexion"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-red-500/10 hover:text-red-400"
+              >
+                <LogOut size={18} />
+              </button>
+            </form>
+          </div>
           <button
             onClick={() => setReplie(!replie)}
-            className={`hidden h-[52px] w-[52px] items-center justify-center rounded-2xl bg-white/[0.02] text-white/40 transition-transform duration-500 hover:bg-white/[0.06] hover:text-primary md:flex
-              ${replie ? "" : "rotate-180"}`}
+            className="mt-1 hidden w-full items-center justify-center gap-2 rounded-xl py-2 text-[11px] font-semibold text-white/30 transition-colors hover:bg-white/[0.04] hover:text-primary md:flex"
             aria-label={replie ? "Déplier le menu" : "Replier le menu"}
           >
-            <ChevronsRight size={22} />
+            <ChevronsLeft size={16} className={`transition-transform duration-300 ${replie ? "rotate-180" : ""}`} />
+            <span className={replie ? "hidden" : ""}>Replier</span>
           </button>
         </div>
       </aside>
 
-      {/* Contenu */}
-      <main className="admin-content-grid flex h-full flex-1 flex-col overflow-hidden">
-        <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-gray-100 bg-white/80 px-4 backdrop-blur-md md:px-10">
-          <div>
-            <h1 className="flex items-center gap-3 text-xl font-bold tracking-tight text-gray-900">
-              <button className="text-gray-500 hover:text-black md:hidden" onClick={() => setMenuMobile(true)} aria-label="Ouvrir le menu">
-                <Menu size={24} />
-              </button>
-              {titrePage(chemin)}
-            </h1>
-            <div className="mt-0.5 flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gray-400">Certificats de formation</p>
-            </div>
+      {/* Contenu, sur le fond circuit de l'accueil */}
+      <main className="circuit-bg flex h-full min-w-0 flex-1 flex-col">
+        <header className="relative z-10 flex h-16 shrink-0 items-center gap-3 border-b border-black/5 bg-white/75 px-4 backdrop-blur-md md:px-8">
+          <button className="text-gray-500 hover:text-black md:hidden" onClick={() => setMenuMobile(true)} aria-label="Ouvrir le menu">
+            <Menu size={22} />
+          </button>
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary">{section}</p>
+            <h1 className="truncate text-lg font-extrabold tracking-tight text-black">{titre}</h1>
           </div>
-
-          <div className="flex items-center gap-3 pl-2">
-            <div className="hidden text-right sm:block">
-              <p className="text-base font-bold text-gray-900">{admin.nom}</p>
-              <p className="text-xs font-medium text-gray-400">{admin.email}</p>
-            </div>
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-50 shadow-sm">
-              <svg className="h-8 w-8 text-slate-400" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-              </svg>
-            </div>
-          </div>
+          <span className="ml-auto hidden items-center gap-2 rounded-full border border-black/5 bg-white px-3 py-1.5 text-[11px] font-semibold text-black/50 sm:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+            En ligne
+          </span>
         </header>
 
-        <div className="flex-1 overflow-y-auto pb-20">
-          <div className="px-4 pt-6 md:mx-auto md:max-w-7xl md:p-10">{children}</div>
+        <div className="relative z-10 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 md:px-8 md:pt-8">{children}</div>
         </div>
       </main>
     </div>
