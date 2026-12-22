@@ -282,3 +282,16 @@ export function legendePortrait(i: number): string | null {
 export function lienWhatsapp(): string | null {
   return CONTACT.whatsapp ? `https://wa.me/${CONTACT.whatsapp.replace(/\D/g, "")}` : null;
 }
+
+/**
+ * Organigramme du comité (section « Comité d'organisation » de l'accueil). Les membres sont
+ * gérés dans Administration → Comité ; devise et valeurs reprises de l'affiche du comité.
+ * Laisser vide pour ne pas les afficher.
+ */
+export const COMITE_DEVISE = "Ensemble, codons l'avenir !";
+export const COMITE_VALEURS: { titre: string; texte: string; icone: "engagement" | "collaboration" | "innovation" | "excellence" }[] = [
+  { titre: "Engagement", texte: "Travailler avec détermination", icone: "engagement" },
+  { titre: "Collaboration", texte: "Avancer ensemble, plus loin", icone: "collaboration" },
+  { titre: "Innovation", texte: "Créer, apprendre, progresser", icone: "innovation" },
+  { titre: "Excellence", texte: "Viser l'excellence en tout", icone: "excellence" },
+];

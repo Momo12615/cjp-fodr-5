@@ -5,6 +5,8 @@ import { useRef } from "react";
 
 import { gsap, SplitText, useGSAP } from "@/lib/gsap";
 
+import { BASCULE, suivreHauteurPage } from "./defilement";
+
 const ETAPES = [
   {
     icone: Search,
@@ -31,14 +33,16 @@ export function CommentCaMarche() {
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const titre = SplitText.create(".cm-titre", { type: "words", mask: "words" });
+        suivreHauteurPage();
+        // Sans masque : rien n'est rogné (italique), le texte peut rester découpé pour être rejoué.
+        const titre = SplitText.create(".cm-titre", { type: "words" });
         gsap.from(titre.words, {
-          onComplete: () => titre.revert(),
-          yPercent: 110,
+          autoAlpha: 0,
+          yPercent: 60,
           duration: 1,
           stagger: 0.08,
           ease: "expo.out",
-          scrollTrigger: { trigger: ".cm-titre", start: "top 85%" },
+          scrollTrigger: { trigger: ".cm-titre", start: "top 85%", end: "bottom 8%", toggleActions: BASCULE },
         });
         gsap.from(".cm-carte", {
           y: 80,
@@ -48,14 +52,14 @@ export function CommentCaMarche() {
           duration: 1.1,
           stagger: 0.15,
           ease: "expo.out",
-          scrollTrigger: { trigger: ".cm-grille", start: "top 80%" },
+          scrollTrigger: { trigger: ".cm-grille", start: "top 80%", end: "bottom 10%", toggleActions: BASCULE },
         });
         gsap.from(".cm-trait", {
           scaleX: 0,
           transformOrigin: "left center",
           duration: 1.6,
           ease: "power3.inOut",
-          scrollTrigger: { trigger: ".cm-grille", start: "top 75%" },
+          scrollTrigger: { trigger: ".cm-grille", start: "top 75%", end: "bottom 15%", toggleActions: BASCULE },
         });
         return () => titre.revert();
       });

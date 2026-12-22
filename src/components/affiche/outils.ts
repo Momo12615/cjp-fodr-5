@@ -3,7 +3,7 @@
  * dans le navigateur) : types, chargement des images et de la police, formes du décor,
  * photo, partenaires.
  */
-import { AFFICHE, grillePartenaires, placerPhoto, type Recadrage, type ZonePhoto } from "@/lib/affiche";
+import { AFFICHE, estCompact, grillePartenaires, placerPhoto, type Recadrage, type ZonePhoto } from "@/lib/affiche";
 
 export const W = AFFICHE.largeur;
 export const H = AFFICHE.hauteur;
@@ -266,7 +266,7 @@ export function dessinerPhoto(
   d: DonneesAffiche,
   zone: ZonePhoto,
   chemin: () => void,
-  vide: { fond: string; silhouette: string; texte: string },
+  vide: { fond: string; silhouette: string; texte: string; derriere?: string },
 ) {
   const cx = zone.x + zone.l / 2;
   const cy = zone.y + zone.h / 2;
@@ -275,6 +275,19 @@ export function dessinerPhoto(
   ctx.clip();
   if (d.photo) {
     const p = placerPhoto(d.photo, d.photo, zone);
+    if (p.l < zone.l || p.h < zone.h) {
+      // Photo dézoomée : fond uni, puis la même photo agrandie et floutée (si le navigateur sait flouter)
+      ctx.fillStyle = vide.derriere ?? vide.fond;
+      ctx.fillRect(zone.x, zone.y, zone.l, zone.h);
+      if ("filter" in ctx) {
+        const couvre = placerPhoto(d.photo, { zoom: 1, dx: 0, dy: 0 }, zone);
+        ctx.save();
+        ctx.filter = "blur(28px)";
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(d.photo.image, cx - couvre.l / 2 - 40, cy - couvre.h / 2 - 40, couvre.l + 80, couvre.h + 80);
+        ctx.restore();
+      }
+    }
     ctx.drawImage(d.photo.image, cx - p.l / 2 + p.dx, cy - p.h / 2 + p.dy, p.l, p.h);
   } else {
     const k = Math.min(zone.l, zone.h) / 500;
@@ -297,13 +310,18 @@ export function dessinerPhoto(
 /* ---------- Partenaires ---------- */
 
 export const TITRE_PARTENAIRES = 36;
+
+/** Écart entre les logos : resserré quand ils sont nombreux. */
+function ecartLogos(n: number): number {
+  return estCompact(n) ? 6 : 12;
+}
 const MARGE_CARTE = 18;
 
 /** Hauteur de la carte des partenaires : juste ce qu'il faut, sans dépasser `hauteurMax`. */
 export function hauteurCartePartenaires(n: number, largeur: number, hauteurMax: number): number {
   if (n === 0) return 0;
   hauteurMax = Math.max(hauteurMax, 90);
-  const cases = grillePartenaires(n, { x: 0, y: 0, l: largeur - 48, h: hauteurMax - MARGE_CARTE * 2 }, 12);
+  const cases = grillePartenaires(n, { x: 0, y: 0, l: largeur - 48, h: hauteurMax - MARGE_CARTE * 2 }, ecartLogos(n));
   const haut = Math.min(...cases.map((c) => c.y));
   const bas = Math.max(...cases.map((c) => c.y + c.h));
   return Math.min(hauteurMax, bas - haut + MARGE_CARTE * 2);
@@ -331,10 +349,11 @@ export function blocPartenaires(
     ctx.stroke();
   }
   const zone = { x: carte.x + 24, y: carte.y + MARGE_CARTE, l: carte.l - 48, h: carte.h - MARGE_CARTE * 2 };
-  const cases = grillePartenaires(r.partenaires.length, zone, 12);
+  const n = r.partenaires.length;
+  const cases = grillePartenaires(n, zone, ecartLogos(n));
   r.partenaires.forEach((p, i) => {
     const c = cases[i];
-    const marge = c.l * 0.08;
+    const marge = c.l * (estCompact(n) ? 0.05 : 0.08);
     dessinerImage(ctx, p, c.x + marge, c.y + marge, c.l - marge * 2, c.h - marge * 2);
   });
 }

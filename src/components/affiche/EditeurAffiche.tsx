@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Check, Download, ImagePlus, LoaderCircle, Move, Share2, ZoomIn } from "lucide-react";
+import { Check, Download, ImagePlus, LoaderCircle, Move, Share2, ZoomIn, ZoomOut } from "lucide-react";
 
 import { styles } from "@/components/ui/styles";
 import {
@@ -13,7 +13,9 @@ import {
   MODELES_AFFICHE,
   nomFichierAffiche,
   placerPhoto,
-  ZONES_PHOTO,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  zonePhoto,
   type ModeleAffiche,
   type Recadrage,
   type RoleAffiche,
@@ -131,7 +133,8 @@ export function EditeurAffiche({
   const [recadrage, setRecadrage] = useState<Recadrage>({ zoom: 1, dx: 0, dy: 0 });
   const [modeleChoisi, setModeleChoisi] = useState<ModeleAffiche>(MODELE_AFFICHE_PAR_DEFAUT);
   const modele = modeleImpose ?? modeleChoisi;
-  const zone = ZONES_PHOTO[modele];
+  const nPartenaires = ressources?.partenaires.length ?? partenaires.length;
+  const zone = zonePhoto(modele, nPartenaires);
   const [erreurPhoto, setErreurPhoto] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState<"telecharger" | "partager" | null>(null);
   const peutPartager = useSyncExternalStore(sansAbonnement, partageDeFichiers, () => false);
@@ -182,7 +185,7 @@ export function EditeurAffiche({
 
   function choisirModele(m: ModeleAffiche) {
     setModeleChoisi(m);
-    setRecadrage((r) => borner(r, ZONES_PHOTO[m]));
+    setRecadrage((r) => borner(r, zonePhoto(m, nPartenaires)));
   }
 
   async function choisirPhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -302,22 +305,23 @@ export function EditeurAffiche({
           </label>
           {photo && (
             <div className="mt-3 flex items-center gap-3">
-              <ZoomIn size={16} className="shrink-0 text-black/40" />
+              <ZoomOut size={16} className="shrink-0 text-black/40" />
               <input
                 type="range"
-                min={1}
-                max={3}
+                min={ZOOM_MIN}
+                max={Math.min(3, ZOOM_MAX)}
                 step={0.01}
                 value={recadrage.zoom}
                 onChange={(e) => zoomer(Number(e.target.value))}
                 aria-label="Zoom de la photo"
                 className="w-full accent-[#ff9800]"
               />
+              <ZoomIn size={16} className="shrink-0 text-black/40" />
             </div>
           )}
           {photo && (
             <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-black/45">
-              <Move size={13} /> Faites glisser la photo sur l&apos;aperçu pour la cadrer.
+              <Move size={13} /> Faites glisser la photo sur l&apos;aperçu pour la cadrer ; réduisez le zoom pour en voir davantage.
             </p>
           )}
           {erreurPhoto && (

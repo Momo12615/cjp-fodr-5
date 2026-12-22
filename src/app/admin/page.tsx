@@ -15,6 +15,7 @@ import {
   Pencil,
   Plus,
   ScanLine,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -23,9 +24,11 @@ import {
   UserPen,
   UserPlus,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
+import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
@@ -65,13 +68,25 @@ const ACTIONS: Record<string, { texte: string; Icone: LucideIcon; ton: string }>
   FLASHER_LIEN_ACTIVE: { texte: "Lien d'affiche réactivé", Icone: ScanLine, ton: "bg-green-50 text-green-600" },
   FLASHER_LIEN_DESACTIVE: { texte: "Lien d'affiche désactivé", Icone: ScanLine, ton: "bg-slate-100 text-slate-500" },
   FLASHER_LIEN_SUPPRIME: { texte: "Lien d'affiche supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
+  INVITATION_ENVOYEE: { texte: "Invitation envoyée", Icone: Send, ton: "bg-orange-50 text-orange-600" },
+  INVITATION_RENVOYEE: { texte: "Invitation renvoyée", Icone: Send, ton: "bg-orange-50 text-orange-600" },
+  INVITATION_ANNULEE: { texte: "Invitation annulée", Icone: Send, ton: "bg-slate-100 text-slate-500" },
+  INVITATION_ACCEPTEE: { texte: "Compte créé (invitation)", Icone: UserPlus, ton: "bg-green-50 text-green-600" },
+  COMPTE_ACTIVE: { texte: "Compte réactivé", Icone: ShieldCheck, ton: "bg-green-50 text-green-600" },
+  COMPTE_DESACTIVE: { texte: "Compte désactivé", Icone: ShieldAlert, ton: "bg-slate-100 text-slate-500" },
+  COMPTE_ROLE_MODIFIE: { texte: "Rôle modifié", Icone: ShieldCheck, ton: "bg-orange-50 text-orange-600" },
+  COMITE_MEMBRE_AJOUTE: { texte: "Membre du comité ajouté", Icone: UsersRound, ton: "bg-green-50 text-green-600" },
+  COMITE_MEMBRE_MODIFIE: { texte: "Membre du comité modifié", Icone: UsersRound, ton: "bg-orange-50 text-orange-600" },
+  COMITE_MEMBRE_SUPPRIME: { texte: "Membre du comité supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
+  COMITE_MEMBRE_AFFICHE: { texte: "Membre du comité affiché", Icone: UsersRound, ton: "bg-green-50 text-green-600" },
+  COMITE_MEMBRE_MASQUE: { texte: "Membre du comité masqué", Icone: UsersRound, ton: "bg-slate-100 text-slate-500" },
 };
 
 /** Libellé lisible de l'objet d'une action (titre de formation, nom de candidat…). */
 function libelleCible(details: unknown): string | null {
   if (!details || typeof details !== "object") return null;
   const d = details as Record<string, unknown>;
-  const v = d.titre ?? d.nom;
+  const v = d.titre ?? d.nom ?? d.email;
   return typeof v === "string" ? v : null;
 }
 
@@ -93,8 +108,9 @@ async function heureRequete(): Promise<number> {
   return Date.now();
 }
 
-export default async function TableauDeBord() {
+export default async function TableauDeBord({ searchParams }: PageProps<"/admin">) {
   const admin = await exigerAdmin();
+  const bienvenue = (await searchParams).bienvenue === "1";
 
   const [formations, ouvertes, candidats, enAttente, certificats, usage, parFormation, journal, maintenant] = await Promise.all([
     prisma.formation.findMany({
@@ -173,6 +189,9 @@ export default async function TableauDeBord() {
 
   return (
     <div className="flex flex-col gap-6">
+      {bienvenue && (
+        <NotificationDepuisUrl titre={`Bienvenue, ${admin.nom}`} message="Votre compte est créé. Vous êtes connecté." parametres={["bienvenue"]} />
+      )}
       {/* Bienvenue */}
       <section className="relative overflow-hidden rounded-3xl bg-black px-6 py-7 text-white md:px-8">
         <div

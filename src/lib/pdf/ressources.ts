@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { IdModele } from "./modeles";
+import { MODELES, type IdModele } from "./modeles";
 
 /**
  * Fichiers nécessaires à la génération, lus une seule fois puis gardés en mémoire.
@@ -11,14 +11,29 @@ import type { IdModele } from "./modeles";
  * Les chemins sont écrits en entier (pas de variable intermédiaire) : sinon
  * Turbopack ne peut pas les analyser et embarque tout le projet au déploiement.
  */
-export const FICHIERS = {
-  modele: path.join(process.cwd(), "assets", "modele", "certificat-vierge.pdf"),
-  policeNom: path.join(process.cwd(), "assets", "fonts", "PlayfairDisplay-Bold.ttf"),
-  policeTexte: path.join(process.cwd(), "assets", "fonts", "LiberationSans-Regular.ttf"),
-  policeItalique: path.join(process.cwd(), "assets", "fonts", "LiberationSans-Italic.ttf"),
-} as const;
+export type Ressources = {
+  modele: Uint8Array;
+  policeNom: Uint8Array;
+  policeTexte: Uint8Array;
+  /** Mots mis en avant (nom et formation dans la phrase) : italique ou SemiBold selon le modèle. */
+  policeItalique: Uint8Array;
+};
 
-export type Ressources = { [K in keyof typeof FICHIERS]: Uint8Array };
+/** Polices de la typographie du modèle (chemins écrits en entier, cf. plus haut). */
+function lirePolices(typographie: "classique" | "outfit") {
+  if (typographie === "outfit") {
+    return Promise.all([
+      readFile(path.join(process.cwd(), "assets", "fonts", "Outfit-ExtraBold.ttf")),
+      readFile(path.join(process.cwd(), "assets", "fonts", "Outfit-Regular.ttf")),
+      readFile(path.join(process.cwd(), "assets", "fonts", "Outfit-SemiBold.ttf")),
+    ]);
+  }
+  return Promise.all([
+    readFile(path.join(process.cwd(), "assets", "fonts", "PlayfairDisplay-Bold.ttf")),
+    readFile(path.join(process.cwd(), "assets", "fonts", "LiberationSans-Regular.ttf")),
+    readFile(path.join(process.cwd(), "assets", "fonts", "LiberationSans-Italic.ttf")),
+  ]);
+}
 
 /** PDF vierge de chaque modèle (chemins écrits en entier, cf. plus haut). */
 function cheminModele(id: IdModele): string {
@@ -50,11 +65,9 @@ export function chargerRessources(id: IdModele = "classique"): Promise<Ressource
   let p = enCours.get(id);
   if (!p) {
     p = (async () => {
-      const [modele, policeNom, policeTexte, policeItalique] = await Promise.all([
+      const [modele, [policeNom, policeTexte, policeItalique]] = await Promise.all([
         readFile(cheminModele(id)),
-        readFile(path.join(process.cwd(), "assets", "fonts", "PlayfairDisplay-Bold.ttf")),
-        readFile(path.join(process.cwd(), "assets", "fonts", "LiberationSans-Regular.ttf")),
-        readFile(path.join(process.cwd(), "assets", "fonts", "LiberationSans-Italic.ttf")),
+        lirePolices(MODELES[id].typographie),
       ]);
       return { modele, policeNom, policeTexte, policeItalique };
     })().catch((erreur) => {

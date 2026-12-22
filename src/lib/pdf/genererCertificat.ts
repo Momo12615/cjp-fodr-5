@@ -151,14 +151,19 @@ export async function genererCertificat(
   const page = doc.getPage(0);
   const hauteur = page.getHeight();
   // Axe du texte et QR code décalés selon le modèle (même gabarit vertical pour tous).
-  const decalage = MODELES[d.modele ?? "classique"].decalageX;
+  const modele = MODELES[d.modele ?? "classique"];
+  const decalage = modele.decalageX;
+  const [rn, vn, bn] = modele.couleurNom;
+  const [ra, va, ba] = modele.couleurAccent;
+  const couleurNom = rgb(rn, vn, bn);
+  const couleurAccent = rgb(ra, va, ba);
   const centreX = GABARIT.centreX + decalage;
 
   // 1. Nom du participant
   const nomAjuste = ajusterNom(nom, (t, taille) => policeNom.widthOfTextAtSize(t, taille), GABARIT.nom);
   const lignesDeBaseNom = nomAjuste.lignes.length === 1 ? [GABARIT.nom.ligneDeBase] : GABARIT.nom.lignesDeBaseDeuxLignes;
   nomAjuste.lignes.forEach((ligne, i) => {
-    dessinerCentre(page, ligne, policeNom, nomAjuste.taille, lignesDeBaseNom[i], hauteur, centreX);
+    dessinerCentre(page, ligne, policeNom, nomAjuste.taille, lignesDeBaseNom[i], hauteur, centreX, couleurNom);
   });
 
   // 2. Paragraphe
@@ -172,7 +177,7 @@ export async function genererCertificat(
     const y = hauteur - (GABARIT.texte.premiereLigneDeBase + i * interligne);
     for (const seg of ligne) {
       const police = seg.italique ? policeItalique : policeTexte;
-      page.drawText(seg.texte, { x, y, size: paragraphe.taille, font: police, color: NOIR });
+      page.drawText(seg.texte, { x, y, size: paragraphe.taille, font: police, color: seg.italique ? couleurAccent : NOIR });
       x += mesurer(seg.texte, seg.italique, paragraphe.taille);
     }
   });

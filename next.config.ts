@@ -2,11 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
-  // Le modèle PDF et les polices sont lus sur le disque à l'exécution :
+  // Le modèle PDF, les polices et le logo des e-mails sont lus sur le disque à l'exécution :
   // on les inclut explicitement dans le déploiement des routes serveur.
   outputFileTracingIncludes: {
     "/api/**": ["./assets/modele/**/*", "./assets/fonts/**/*"],
-    "/admin/**": ["./assets/modele/**/*", "./assets/fonts/**/*"],
+    "/admin/**": ["./assets/modele/**/*", "./assets/fonts/**/*", "./assets/courriel/**/*"],
   },
   partialPrefetching: true,
   experimental: {

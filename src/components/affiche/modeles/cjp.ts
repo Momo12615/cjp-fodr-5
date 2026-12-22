@@ -2,7 +2,7 @@
  * Modèle « Charte CJP » : noir, orange et blanc comme le certificat « Charte CJP » ;
  * coins orange, pistes de circuit, grand titre FODR-5, photo carrée aux coins coupés.
  */
-import { couperLignes, tailleQuiTient, ZONES_PHOTO } from "@/lib/affiche";
+import { couperLignes, estCompact, tailleQuiTient, zonePhoto, type ZonePhoto } from "@/lib/affiche";
 
 import {
   BLANC,
@@ -28,7 +28,6 @@ import {
   type RessourcesAffiche,
 } from "../outils";
 
-const ZONE = ZONES_PHOTO.cjp;
 const COIN = 70;
 
 /** Rectangle aux coins haut-gauche et bas-droit coupés. */
@@ -101,43 +100,45 @@ function entete(ctx: Ctx, r: RessourcesAffiche) {
   dessinerImage(ctx, r.universite, 660, 92, 324, 84);
 }
 
-function titre(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche) {
+function titre(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche, compact: boolean) {
+  // Mise en page compacte : grand titre réduit, tout remonte de 36 px
+  const dy = compact ? -36 : 0;
   ctx.fillStyle = ORANGE;
-  police(ctx, r, 600, 26, 10);
-  texteCentre(ctx, e.edition.toUpperCase(), 258);
+  police(ctx, r, 600, compact ? 24 : 26, 10);
+  texteCentre(ctx, e.edition.toUpperCase(), 258 - (compact ? 8 : 0));
 
   // « FODR-5 » en très grand : lettres blanches, numéro orange
   const tiret = e.code.lastIndexOf("-");
   const debut = tiret > 0 ? e.code.slice(0, tiret) : e.code;
   const fin = tiret > 0 ? e.code.slice(tiret) : "";
-  const taille = tailleQuiTient((t) => (police(ctx, r, 800, t, -2), ctx.measureText(e.code).width), 900, 160, 90);
+  const taille = tailleQuiTient((t) => (police(ctx, r, 800, t, -2), ctx.measureText(e.code).width), 900, compact ? 124 : 160, 90);
   police(ctx, r, 800, taille, -2);
   const l1 = ctx.measureText(debut).width;
   const l2 = ctx.measureText(fin).width;
   const x = (W - l1 - l2) / 2;
   ctx.textAlign = "left";
   ctx.fillStyle = BLANC;
-  ctx.fillText(debut, x, 388);
+  ctx.fillText(debut, x, 388 + dy);
   ctx.fillStyle = ORANGE;
-  ctx.fillText(fin, x + l1, 388);
+  ctx.fillText(fin, x + l1, 388 + dy);
 
   ctx.fillStyle = "rgba(255,255,255,0.72)";
   police(ctx, r, 600, 25, 4);
   const [nom] = couperLignes(e.nom.toUpperCase(), (t) => ctx.measureText(t).width, 960, 1);
-  texteCentre(ctx, nom, 436);
+  texteCentre(ctx, nom, 436 + dy);
 
   // Thème : bandeau orange, texte noir
   police(ctx, r, 800, 24, 3);
   const theme = e.theme.toUpperCase();
   const l = Math.min(ctx.measureText(theme).width + 56, 960);
   ctx.fillStyle = ORANGE;
-  chanfrein(ctx, (W - l) / 2, 456, l, 46, 14);
+  chanfrein(ctx, (W - l) / 2, 456 + dy, l, 46, 14);
   ctx.fill();
   ctx.fillStyle = NOIR;
-  texteCentre(ctx, theme, 488);
+  texteCentre(ctx, theme, 488 + dy);
 }
 
-function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche) {
+function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, ZONE: ZonePhoto) {
   // Contour orange décalé, derrière la photo
   ctx.strokeStyle = ORANGE;
   ctx.lineWidth = 6;
@@ -166,9 +167,9 @@ function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche) {
   }
 }
 
-function jySerai(ctx: Ctx, r: RessourcesAffiche): number {
-  const y = ZONE.y + ZONE.h + 142;
-  police(ctx, r, 800, 116, -1);
+function jySerai(ctx: Ctx, r: RessourcesAffiche, ZONE: ZonePhoto, compact: boolean): number {
+  const y = ZONE.y + ZONE.h + (compact ? 122 : 142);
+  police(ctx, r, 800, compact ? 96 : 116, -1);
   ctx.fillStyle = ORANGE;
   texteCentre(ctx, "J'Y SERAI !", y);
   // Soulignement façon piste
@@ -260,17 +261,19 @@ function pied(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche) {
 }
 
 export function dessinerCjp(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche, d: DonneesAffiche) {
+  const n = r.partenaires.length;
+  const compact = estCompact(n);
+  const zone = zonePhoto("cjp", n);
   fond(ctx);
   entete(ctx, r);
-  titre(ctx, r, e);
-  photo(ctx, r, d);
-  const finTitre = jySerai(ctx, r);
+  titre(ctx, r, e, compact);
+  photo(ctx, r, d, zone);
+  const finTitre = jySerai(ctx, r, zone, compact);
   const finIdentite = identite(ctx, r, d, finTitre + 18);
 
   const basContenu = H - 112;
   const ecart = 22;
   const libre = basContenu - (finIdentite + ecart);
-  const n = r.partenaires.length;
   const carte = hauteurCartePartenaires(n, 960, libre - HAUTEUR_INFOS - ecart - TITRE_PARTENAIRES);
   const bloc = HAUTEUR_INFOS + (n > 0 ? ecart + TITRE_PARTENAIRES + carte : 0);
   const yInfos = finIdentite + ecart + Math.max(0, (libre - bloc) / 2);

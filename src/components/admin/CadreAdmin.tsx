@@ -17,6 +17,7 @@ import {
   ScanLine,
   ShieldCheck,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 
@@ -30,6 +31,8 @@ type ElementMenu = {
   exact?: boolean;
   /** Page pas encore construite : pastille « Bientôt » */
   bientot?: boolean;
+  /** Réservé aux super-admins : masqué pour les autres */
+  superAdmin?: boolean;
 };
 
 const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
@@ -47,6 +50,7 @@ const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
       { libelle: "Candidats", chemin: "/admin/candidats", Icone: Users },
       { libelle: "Certificats", chemin: "/admin/certificats", Icone: Award },
       { libelle: "Partenaires", chemin: "/admin/partenaires", Icone: Handshake },
+      { libelle: "Comité", chemin: "/admin/comite", Icone: UsersRound },
     ],
   },
   {
@@ -55,7 +59,7 @@ const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
   },
   {
     titre: "Administration",
-    elements: [{ libelle: "Utilisateurs", chemin: "/admin/utilisateurs", Icone: ShieldCheck, bientot: true }],
+    elements: [{ libelle: "Utilisateurs", chemin: "/admin/utilisateurs", Icone: ShieldCheck, superAdmin: true }],
   },
 ];
 
@@ -91,7 +95,7 @@ export function CadreAdmin({
   seDeconnecter,
   children,
 }: {
-  admin: { nom: string; email: string };
+  admin: { nom: string; email: string; role: "SUPER_ADMIN" | "ADMIN" };
   seDeconnecter: () => Promise<void>;
   children: ReactNode;
 }) {
@@ -99,6 +103,9 @@ export function CadreAdmin({
   const [replie, setReplie] = useState(false);
   const [menuMobile, setMenuMobile] = useState(false);
   const { section, titre } = titrePage(chemin);
+  const groupes = GROUPES.map((g) => ({ ...g, elements: g.elements.filter((e) => !e.superAdmin || admin.role === "SUPER_ADMIN") })).filter(
+    (g) => g.elements.length > 0,
+  );
 
   return (
     <div className="flex h-screen overflow-hidden bg-white font-outfit">
@@ -130,7 +137,7 @@ export function CadreAdmin({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 pb-4" aria-label="Administration">
-          {GROUPES.map((g) => (
+          {groupes.map((g) => (
             <div key={g.titre} className="mt-5 first:mt-2">
               <p
                 className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-white/30 ${replie ? "md:hidden" : ""}`}

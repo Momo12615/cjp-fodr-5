@@ -2,12 +2,15 @@
 
 import { useRef, type ReactNode } from "react";
 
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { gsap, useGSAP } from "@/lib/gsap";
+
+import { revelerParLots } from "./defilement";
 
 /**
  * Révèle au défilement, par petits groupes, les éléments marqués `data-revele`
- * à l'intérieur de `children` (montée + fondu). Rien ne bouge si l'utilisateur a
- * demandé moins d'animations.
+ * à l'intérieur de `children` (montée + fondu), et les efface quand ils quittent
+ * l'écran (vers le haut ou vers le bas). Rien ne bouge si l'utilisateur a demandé
+ * moins d'animations.
  */
 export function Revelation({ children, className }: { children: ReactNode; className?: string }) {
   const racine = useRef<HTMLDivElement>(null);
@@ -15,14 +18,7 @@ export function Revelation({ children, className }: { children: ReactNode; class
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const elements = gsap.utils.toArray<HTMLElement>("[data-revele]");
-        gsap.set(elements, { autoAlpha: 0, y: 48 });
-        ScrollTrigger.batch(elements, {
-          start: "top 88%",
-          once: true,
-          onEnter: (lot) =>
-            gsap.to(lot, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.1, ease: "expo.out", overwrite: true }),
-        });
+        return revelerParLots(gsap.utils.toArray<HTMLElement>("[data-revele]"));
       });
     },
     { scope: racine },

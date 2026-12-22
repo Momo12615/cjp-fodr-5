@@ -16,7 +16,7 @@ export const instant = false;
 export default async function LayoutAdmin({ children }: LayoutProps<"/admin">) {
   const admin = await exigerAdmin();
   return (
-    <CadreAdmin admin={{ nom: admin.nom, email: admin.email }} seDeconnecter={seDeconnecter}>
+    <CadreAdmin admin={{ nom: admin.nom, email: admin.email, role: admin.role }} seDeconnecter={seDeconnecter}>
       {children}
     </CadreAdmin>
   );

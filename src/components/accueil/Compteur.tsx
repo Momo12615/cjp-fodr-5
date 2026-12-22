@@ -4,6 +4,8 @@ import { useRef } from "react";
 
 import { gsap, useGSAP } from "@/lib/gsap";
 
+import { BASCULE, suivreHauteurPage } from "./defilement";
+
 /** Chiffre clé qui défile de 0 à `valeur` quand il apparaît à l'écran (`clair` : sur fond clair). */
 export function Compteur({
   valeur,
@@ -28,13 +30,15 @@ export function Compteur({
     () => {
       const el = nombre.current;
       if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      suivreHauteurPage();
       const compte = { v: 0 };
       gsap.to(compte, {
         v: valeur,
         duration: 2.2,
         delay: 0.4,
         ease: "power3.out",
-        scrollTrigger: { trigger: el, start: "top 95%", once: true },
+        // Compte à l'entrée, redescend à zéro à la sortie, recompte au retour
+        scrollTrigger: { trigger: el, start: "top 95%", end: "bottom 5%", toggleActions: BASCULE },
         onUpdate: () => {
           el.textContent = prefixe + format.format(Math.round(compte.v)) + suffixe;
         },

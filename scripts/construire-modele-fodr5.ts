@@ -5,8 +5,8 @@
  *
  * Thème de l'édition (lu dans src/lib/site.ts, EVENEMENT) : une feuille dont les nervures
  * sont des pistes de circuit (l'IA au service de l'environnement), un réseau de neurones
- * très pâle en fond, des vagues (eau, climat) et un sceau FODR-5. Vert dominant, accents
- * orange de la charte CJP, police Outfit. Logos, signatures et tampon officiels repris du
+ * très pâle en fond, des vagues (eau, climat) et un sceau FODR-5. Charte CJP : orange
+ * dominant et noir ; le vert ne sert qu'aux feuilles (développement durable). Police Outfit. Logos, signatures et tampon officiels repris du
  * modèle classique.
  *
  * Même gabarit que le modèle classique (decalageX = 0) : nom vers 250–320 pt depuis le haut,
@@ -16,12 +16,11 @@ import { degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
 import { EVENEMENT } from "../src/lib/site";
 
-import { BLANC, elementsOfficiels, enregistrer, GRIS, H, L, nouveauModele, ORANGE, piste, texteEspace, y } from "./outils-modele";
+import { BLANC, elementsOfficiels, enregistrer, GRIS, H, L, NOIR, nouveauModele, ORANGE, piste, texteEspace, y } from "./outils-modele";
 
-const VERT_FONCE = rgb(0.043, 0.239, 0.169); // #0b3d2b
+// Le vert ne sert qu'aux feuilles (thème « développement durable »)
 const VERT = rgb(0.18, 0.49, 0.196); // #2e7d32
 const VERT_CLAIR = rgb(0.4, 0.733, 0.416); // #66bb6a
-const TEAL = rgb(0, 0.537, 0.482); // #00897b
 
 const AXE = 424;
 const QR_CENTRE = 309.5 + 41;
@@ -48,7 +47,7 @@ function texteCirculaire(
   r: number,
   police: PDFFont,
   taille: number,
-  couleur = VERT_FONCE,
+  couleur = NOIR,
   arc: "haut" | "bas" = "haut",
 ) {
   const espace = 0.9;
@@ -116,32 +115,32 @@ function reseauNeurones(page: PDFPage) {
     const [x2, ys2] = couches[c];
     for (const h1 of ys1)
       for (const h2 of ys2)
-        page.drawLine({ start: { x: x1, y: y(h1) }, end: { x: x2, y: y(h2) }, thickness: 0.6, color: TEAL, opacity: 0.07 });
+        page.drawLine({ start: { x: x1, y: y(h1) }, end: { x: x2, y: y(h2) }, thickness: 0.6, color: ORANGE, opacity: 0.09 });
   }
-  for (const [x, ys] of couches) for (const h of ys) page.drawCircle({ x, y: y(h), size: 3.4, color: TEAL, opacity: 0.12 });
+  for (const [x, ys] of couches) for (const h of ys) page.drawCircle({ x, y: y(h), size: 3.4, color: ORANGE, opacity: 0.16 });
 }
 
 /** Vagues en bas de page (eau, climat). */
 function vagues(page: PDFPage) {
-  chemin(page, `M 0 566 C 140 552 280 588 420 572 S 700 556 ${L} 570 L ${L} ${H} L 0 ${H} Z`, { color: TEAL, opacity: 0.45 });
-  chemin(page, `M 0 578 C 160 564 300 596 450 580 S 720 568 ${L} 581 L ${L} ${H} L 0 ${H} Z`, { color: VERT, opacity: 0.85 });
-  chemin(page, `M 0 588 C 200 579 420 598 600 587 S 780 583 ${L} 589 L ${L} ${H} L 0 ${H} Z`, { color: VERT_FONCE });
-  chemin(page, `M 0 562 C 140 548 280 584 420 568 S 700 552 ${L} 566`, { borderColor: ORANGE, borderWidth: 1, borderOpacity: 0.8 });
+  chemin(page, `M 0 566 C 140 552 280 588 420 572 S 700 556 ${L} 570 L ${L} ${H} L 0 ${H} Z`, { color: ORANGE, opacity: 0.35 });
+  chemin(page, `M 0 578 C 160 564 300 596 450 580 S 720 568 ${L} 581 L ${L} ${H} L 0 ${H} Z`, { color: ORANGE });
+  chemin(page, `M 0 588 C 200 579 420 598 600 587 S 780 583 ${L} 589 L ${L} ${H} L 0 ${H} Z`, { color: NOIR });
+  chemin(page, `M 0 562 C 140 548 280 584 420 568 S 700 552 ${L} 566`, { borderColor: VERT, borderWidth: 1, borderOpacity: 0.7 });
 }
 
 /** Sceau rond « FODR-5 ». */
 function sceau(page: PDFPage, cx: number, ch: number, polices: { semi: PDFFont; extra: PDFFont }) {
-  page.drawCircle({ x: cx, y: y(ch), size: 33, color: BLANC, borderColor: VERT_FONCE, borderWidth: 2 });
-  page.drawCircle({ x: cx, y: y(ch), size: 21, borderColor: ORANGE, borderWidth: 0.9 });
+  page.drawCircle({ x: cx, y: y(ch), size: 33, color: BLANC, borderColor: ORANGE, borderWidth: 2 });
+  page.drawCircle({ x: cx, y: y(ch), size: 21, borderColor: NOIR, borderWidth: 0.9 });
   texteCirculaire(page, EVENEMENT.edition.toUpperCase(), cx, ch, 25, polices.semi, 5.2);
-  texteCirculaire(page, "UNIVERSITÉ DE LABÉ", cx, ch, 28.5, polices.semi, 4.6, VERT_FONCE, "bas");
+  texteCirculaire(page, "UNIVERSITÉ DE LABÉ", cx, ch, 28.5, polices.semi, 4.6, NOIR, "bas");
   const code = EVENEMENT.code;
   page.drawText(code, {
     x: cx - polices.extra.widthOfTextAtSize(code, 10.5) / 2,
     y: y(ch + 2),
     size: 10.5,
     font: polices.extra,
-    color: VERT_FONCE,
+    color: NOIR,
   });
   const annee = EVENEMENT.debut.slice(0, 4);
   page.drawText(annee, { x: cx - polices.semi.widthOfTextAtSize(annee, 7) / 2, y: y(ch + 11), size: 7, font: polices.semi, color: ORANGE });
@@ -167,10 +166,10 @@ async function main() {
   const { regular, semi, extra } = polices;
   const { universite, logoCjp, president, chef } = await elementsOfficiels(doc);
 
-  // 1. Fond : réseau de neurones pâle, double cadre vert
+  // 1. Fond : réseau de neurones pâle, double cadre orange
   reseauNeurones(page);
-  page.drawRectangle({ x: 14, y: y(H - 14), width: L - 28, height: H - 28, borderColor: VERT_FONCE, borderWidth: 1.2 });
-  page.drawRectangle({ x: 20, y: y(H - 20), width: L - 40, height: H - 40, borderColor: VERT, borderWidth: 0.5, borderOpacity: 0.6 });
+  page.drawRectangle({ x: 14, y: y(H - 14), width: L - 28, height: H - 28, borderColor: ORANGE, borderWidth: 1.4 });
+  page.drawRectangle({ x: 20, y: y(H - 20), width: L - 40, height: H - 40, borderColor: NOIR, borderWidth: 0.5, borderOpacity: 0.35 });
 
   // 2. Feuilles-circuits (grande à droite, petite en haut à gauche), vagues
   feuilleCircuit(page, 726, 402, 0.8); // sa base touche les vagues, loin du paragraphe
@@ -182,20 +181,20 @@ async function main() {
   page.drawPage(logoCjp, { x: 700, y: y(30 + 84) });
 
   // 4. Titre et thème
-  texteEspace(page, "CERTIFICAT", { police: extra, taille: 44, espace: 8, ligne: 132, cx: AXE, couleur: VERT_FONCE });
+  texteEspace(page, "CERTIFICAT", { police: extra, taille: 44, espace: 8, ligne: 132, cx: AXE, couleur: NOIR });
   const sous = texteEspace(page, "DE FORMATION", { police: semi, taille: 12, espace: 6, ligne: 157, cx: AXE, couleur: ORANGE });
   for (const sens of [-1, 1]) {
     const depart = AXE + sens * (sous / 2 + 12);
     page.drawLine({ start: { x: depart, y: y(153) }, end: { x: depart + sens * 30, y: y(153) }, thickness: 1.3, color: ORANGE });
   }
 
-  // Pastille verte « IA – DÉVELOPPEMENT DURABLE »
+  // Pastille orange « IA – DÉVELOPPEMENT DURABLE »
   const theme = EVENEMENT.theme.toUpperCase();
   const espaceTheme = 2;
   const largeurTheme =
     [...theme].reduce((a, c) => a + semi.widthOfTextAtSize(c, 9.5), 0) + espaceTheme * (theme.length - 1);
-  chemin(page, arrondi(AXE - largeurTheme / 2 - 16, 170, largeurTheme + 32, 20, 10), { color: VERT });
-  texteEspace(page, theme, { police: semi, taille: 9.5, espace: espaceTheme, ligne: 183.5, cx: AXE, couleur: BLANC });
+  chemin(page, arrondi(AXE - largeurTheme / 2 - 16, 170, largeurTheme + 32, 20, 10), { color: ORANGE });
+  texteEspace(page, theme, { police: semi, taille: 9.5, espace: espaceTheme, ligne: 183.5, cx: AXE, couleur: NOIR });
 
   // Sous-thème, petit, sur une ou deux lignes
   const lignes = couper(EVENEMENT.sousTheme, regular, 8.2, 560);
@@ -205,15 +204,15 @@ async function main() {
       y: y(205 + i * 11),
       size: 8.2,
       font: regular,
-      color: VERT_FONCE,
-      opacity: 0.75,
+      color: NOIR,
+      opacity: 0.7,
     });
   });
 
-  // 5. Trait sous le nom, petite feuille orange au milieu
-  page.drawLine({ start: { x: AXE - 170, y: y(327) }, end: { x: AXE + 170, y: y(327) }, thickness: 1.8, color: VERT });
+  // 5. Trait orange sous le nom, petite feuille verte au milieu
+  page.drawLine({ start: { x: AXE - 170, y: y(327) }, end: { x: AXE + 170, y: y(327) }, thickness: 1.8, color: ORANGE });
   chemin(page, `M ${AXE - 9} 327 C ${AXE - 4} 320 ${AXE + 4} 320 ${AXE + 9} 327 C ${AXE + 4} 334 ${AXE - 4} 334 ${AXE - 9} 327 Z`, {
-    color: ORANGE,
+    color: VERT,
     borderColor: BLANC,
     borderWidth: 1.5,
   });

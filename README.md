@@ -72,6 +72,33 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   `/api/partenaires/[id]/logo`. Variables : `BACKBLAZE_keyID`, `BACKBLAZE_applicationKey`,
   `BACKBLAZE_BUCKET_ID`, `BACKBLAZE_BUCKET_NAME` (clé limitée à ce bucket, lecture et écriture).
   L'accueil est mis à jour aussitôt (étiquette de cache `partenaires-publics`).
+- **Comité** : membres du comité d'organisation (nom, poste, pôle, photo facultative), avec ordre
+  d'affichage dans chaque pôle, masquage, modification et suppression. Sur l'accueil, la section
+  « Comité d'organisation » est un **organigramme** d'après l'affiche du comité : un étage par pôle
+  (Direction, Organisation et communication, Formations, Ressources humaines et trésorerie, Autres),
+  5 cartes au plus par ligne, reliées par des traits. Sans photo, un pictogramme est choisi d'après le
+  poste (`src/lib/organigramme.ts`). Devise et valeurs : `COMITE_DEVISE` et `COMITE_VALEURS` dans
+  `src/lib/site.ts`. La photo est réduite dans le navigateur (800 px, JPEG), revérifiée sur le serveur
+  (JPEG, PNG ou WebP, 1 Mo au plus), stockée dans Backblaze B2 (dossier `comite/`) et servie par
+  `/api/comite/[id]/photo`. La section n'apparaît que s'il y a un membre visible (cache `comite-public`).
+- **Utilisateurs** (super-admins seulement ; l'onglet est masqué pour les autres) : liste des
+  comptes (dernière connexion, date de création), changement de rôle, désactivation (la personne est
+  déconnectée tout de suite) et réactivation. On ne peut ni se désactiver ni changer son propre rôle,
+  et il reste toujours au moins un super-admin actif.
+- **Invitations par e-mail** : nom, adresse et rôle (Admin ou Super-admin). L'e-mail, aux couleurs
+  CJP, contient un lien `/invitation/<jeton>` : la personne y choisit son nom affiché et son mot de
+  passe, le compte est créé et elle est connectée. Le lien est personnel, sert une seule fois et
+  expire après **72 h** ; la base ne garde que l'empreinte SHA-256 du jeton. « Renvoyer » crée un
+  nouveau lien (l'ancien ne marche plus) ; « Annuler » le désactive. Si l'e-mail ne part pas, le lien
+  est affiché une seule fois pour être transmis à la main. Limites : 20 envois par heure et par
+  admin, 10 essais par 15 minutes et par adresse IP sur la page d'invitation.
+  **Les liens utilisent `SITE_URL`** : sans elle, ils pointent vers l'adresse qui a servi à envoyer
+  l'invitation (par exemple `localhost`, inutilisable par la personne invitée).
+- **Envoi d'e-mails** (`src/lib/courriel.ts`, nodemailer) : variables `SMTP_HOST`
+  (`smtp.gmail.com`), `SMTP_PORT` (465 ou 587), `SMTP_SECURE` (`true` pour 465), `SMTP_USER`,
+  `SMTP_PASS`, `SMTP_FROM` (ex. `CJP <adresse@gmail.com>`). Avec Gmail, `SMTP_PASS` est un
+  **mot de passe d'application** (compte avec validation en deux étapes), jamais le mot de passe du
+  compte ; un compte gratuit envoie environ 500 e-mails par jour.
 - **Journal** : connexions, échecs et modifications sont tracés dans la table `journal_actions`.
 - Le premier compte créé avec `admin:creer` est super-administrateur.
 
@@ -106,6 +133,9 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   `src/components/affiche/outils.ts`. Tous portent la police Outfit, les logos du CJP et de
   l'Université de Labé, dates et lieu de `EVENEMENT` (`src/lib/site.ts`), logos des **partenaires
   visibles** (onglet Partenaires) ; la section est omise s'il n'y en a aucun.
+- Au-delà de 16 partenaires visibles (`SEUIL_COMPACT`), mise en page **compacte** automatique :
+  photo et titres réduits, grille des logos resserrée (40 logos et plus restent lisibles).
+- Zoom de la photo de 0,4 à 3 : en dessous de 1, toute la photo est visible, sur un fond flouté.
 - **La photo ne quitte pas l'appareil** : l'image est dessinée dans le navigateur
   (`src/components/affiche/dessinerAffiche.ts`), rien n'est envoyé ni enregistré.
 - Admin → Flasher : liens `/affiche/<code>` à partager (rôle et modèle au choix ou imposés,
@@ -313,7 +343,7 @@ centrer le texte dans son cadre. Après modification, régénérer aussi la mini
 
 Troisième modèle, aux couleurs du thème de l'édition (lu dans `EVENEMENT`, `src/lib/site.ts`) :
 feuille dont les nervures sont des pistes de circuit, réseau de neurones pâle, vagues, sceau
-FODR-5 ; vert dominant, accents orange, police Outfit.
+FODR-5 ; orange dominant et noir (charte CJP), vert réservé aux feuilles, police Outfit.
 
 ```bash
 npm run modele:fodr5   # écrit assets/modele/certificat-fodr5.pdf
@@ -335,4 +365,7 @@ au build pour la page, à l'exécution pour l'API.
 
 `assets/` (et non `public/`) contient le modèle et les polices, pour que le modèle ne
 soit pas téléchargeable directement. `next.config.ts` les inclut dans le déploiement.
-Polices : Playfair Display et Liberation Sans, sous licence libre (SIL OFL).
+Polices : Playfair Display et Liberation Sans pour le modèle classique ; Outfit (ExtraBold,
+Regular, SemiBold) pour les modèles « Charte CJP » et « FODR-5 », dont le nom et la phrase
+suivent la charte (nom et formation en couleur : orange pour la charte CJP, vert pour
+FODR-5). Toutes sous licence libre (SIL OFL, `assets/fonts/OFL-Outfit.txt`).

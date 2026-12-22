@@ -122,11 +122,33 @@ export function estModeleAffiche(v: string): v is ModeleAffiche {
 /** Zone de la photo (rectangle englobant ; `cercle` : disque inscrit). */
 export type ZonePhoto = { forme: "cercle" | "rectangle"; x: number; y: number; l: number; h: number };
 
-export const ZONES_PHOTO: Record<ModeleAffiche, ZonePhoto> = {
-  fodr5: { forme: "cercle", x: 290, y: 570, l: 500, h: 500 },
-  cjp: { forme: "rectangle", x: 280, y: 534, l: 520, h: 520 },
-  magazine: { forme: "rectangle", x: 0, y: 0, l: 1080, h: 1000 },
+/**
+ * Au-delà de ce nombre de partenaires visibles, mise en page compacte : photo et titres
+ * réduits pour que la grille des logos garde une taille lisible (40 logos et plus).
+ */
+export const SEUIL_COMPACT = 16;
+
+export function estCompact(nPartenaires: number): boolean {
+  return nPartenaires > SEUIL_COMPACT;
+}
+
+const ZONES_PHOTO: Record<"normale" | "compacte", Record<ModeleAffiche, ZonePhoto>> = {
+  normale: {
+    fodr5: { forme: "cercle", x: 290, y: 570, l: 500, h: 500 },
+    cjp: { forme: "rectangle", x: 280, y: 534, l: 520, h: 520 },
+    magazine: { forme: "rectangle", x: 0, y: 0, l: 1080, h: 1000 },
+  },
+  compacte: {
+    fodr5: { forme: "cercle", x: 350, y: 450, l: 380, h: 380 },
+    cjp: { forme: "rectangle", x: 340, y: 496, l: 400, h: 400 },
+    magazine: { forme: "rectangle", x: 0, y: 0, l: 1080, h: 760 },
+  },
 };
+
+/** Zone de la photo d'un modèle, selon le nombre de partenaires affichés. */
+export function zonePhoto(modele: ModeleAffiche, nPartenaires: number): ZonePhoto {
+  return ZONES_PHOTO[estCompact(nPartenaires) ? "compacte" : "normale"][modele];
+}
 
 /** Le point (coordonnées de l'affiche) est-il sur la photo ? */
 export function dansZonePhoto(z: ZonePhoto, x: number, y: number): boolean {
@@ -136,17 +158,22 @@ export function dansZonePhoto(z: ZonePhoto, x: number, y: number): boolean {
 
 export type Recadrage = { zoom: number; dx: number; dy: number };
 
+/** Zoom : 1 = la photo remplit juste la zone ; en dessous, on voit toute la photo (fond flouté autour). */
+export const ZOOM_MIN = 0.4;
+export const ZOOM_MAX = 4;
+
 /**
  * Photo « couvrant » la zone : échelle et décalage bornés pour qu'aucun vide n'apparaisse.
  * `dx`/`dy` : décalage du centre de l'image par rapport au centre de la zone (pixels de l'affiche).
  */
 export function placerPhoto(image: { largeur: number; hauteur: number }, r: Recadrage, zone: { l: number; h: number }) {
-  const zoom = Math.min(Math.max(r.zoom, 1), 4);
+  const zoom = Math.min(Math.max(r.zoom, ZOOM_MIN), ZOOM_MAX);
   const echelle = Math.max(zone.l / image.largeur, zone.h / image.hauteur) * zoom;
   const l = image.largeur * echelle;
   const h = image.hauteur * echelle;
-  const maxX = (l - zone.l) / 2;
-  const maxY = (h - zone.h) / 2;
+  // Plus grande que la zone : pas de vide sur les bords ; plus petite : elle reste dans la zone
+  const maxX = Math.abs(l - zone.l) / 2;
+  const maxY = Math.abs(h - zone.h) / 2;
   const dx = Math.min(Math.max(r.dx, -maxX), maxX);
   const dy = Math.min(Math.max(r.dy, -maxY), maxY);
   return { zoom, dx, dy, l, h };

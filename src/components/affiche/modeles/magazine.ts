@@ -2,7 +2,7 @@
  * Modèle « Magazine » : fond clair, photo pleine largeur coupée par une vague verte,
  * grand titre vert foncé aligné à gauche, carte de l'événement vert profond.
  */
-import { couperLignes, tailleQuiTient, ZONES_PHOTO } from "@/lib/affiche";
+import { couperLignes, estCompact, tailleQuiTient, zonePhoto, type ZonePhoto } from "@/lib/affiche";
 
 import {
   BLANC,
@@ -30,25 +30,28 @@ import {
   type RessourcesAffiche,
 } from "../outils";
 
-const ZONE = ZONES_PHOTO.magazine;
 const CREME = "#f6f3ec";
 const ENCRE = "#151515";
 const MARGE = 70;
 
-/** Bas de la photo : vague descendant de droite à gauche (`suite` : prolonge le tracé en cours). */
-function vague(ctx: Ctx, decalage = 0, suite = false) {
-  if (suite) ctx.lineTo(W, 890 + decalage);
-  else ctx.moveTo(W, 890 + decalage);
-  ctx.bezierCurveTo(760, 1010 + decalage, 330, 860 + decalage, 0, 975 + decalage);
+/**
+ * Bas de la photo (`bas` : hauteur de la zone photo) : vague descendant de droite à gauche
+ * (`suite` : prolonge le tracé en cours).
+ */
+function vague(ctx: Ctx, bas: number, decalage = 0, suite = false) {
+  if (suite) ctx.lineTo(W, bas - 110 + decalage);
+  else ctx.moveTo(W, bas - 110 + decalage);
+  ctx.bezierCurveTo(760, bas + 10 + decalage, 330, bas - 140 + decalage, 0, bas - 25 + decalage);
 }
 
-function fond(ctx: Ctx) {
+function fond(ctx: Ctx, bas: number) {
   ctx.fillStyle = CREME;
   ctx.fillRect(0, 0, W, H);
-  reseau(ctx, { x: 0, y: 1000, l: W, h: 900 }, 26, 11, 0.12, VERT);
+  reseau(ctx, { x: 0, y: bas, l: W, h: H - bas - 20 }, 26, 11, 0.12, VERT);
 }
 
-function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche) {
+function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, ZONE: ZonePhoto) {
+  const bas = ZONE.h;
   dessinerPhoto(
     ctx,
     r,
@@ -58,7 +61,7 @@ function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche) {
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(W, 0);
-      vague(ctx, 0, true);
+      vague(ctx, bas, 0, true);
       ctx.closePath();
     },
     { fond: "#dfe7e1", silhouette: "#b9c9bd", texte: "#55705e" },
@@ -76,12 +79,12 @@ function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche) {
   ctx.strokeStyle = VERT;
   ctx.lineWidth = 18;
   ctx.beginPath();
-  vague(ctx, 4);
+  vague(ctx, bas, 4);
   ctx.stroke();
   ctx.strokeStyle = ORANGE;
   ctx.lineWidth = 6;
   ctx.beginPath();
-  vague(ctx, 26);
+  vague(ctx, bas, 26);
   ctx.stroke();
 }
 
@@ -109,11 +112,11 @@ function entete(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche) {
   texteCentre(ctx, e.code, 119, W - 48 - l / 2);
 }
 
-function theme(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche) {
+function theme(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche, bas: number) {
   police(ctx, r, 800, 26, 2);
   const t = e.theme.toUpperCase();
   const l = Math.min(ctx.measureText(t).width + 100, 900);
-  const y = 800;
+  const y = bas - 200;
   ctx.save();
   ctx.shadowColor = "rgba(0,0,0,0.3)";
   ctx.shadowBlur = 18;
@@ -127,17 +130,17 @@ function theme(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche) {
   ctx.fillText(t, MARGE + 62, y + 40, l - 90);
 }
 
-function jySerai(ctx: Ctx, r: RessourcesAffiche): number {
-  const y = 1118;
-  police(ctx, r, 800, 112, -1);
+function jySerai(ctx: Ctx, r: RessourcesAffiche, bas: number, compact: boolean): number {
+  const y = bas + (compact ? 102 : 118);
+  police(ctx, r, 800, compact ? 92 : 112, -1);
   ctx.textAlign = "left";
   ctx.fillStyle = VERT_FONCE;
   ctx.fillText("J'Y SERAI", MARGE, y);
   const l = ctx.measureText("J'Y SERAI ").width;
   ctx.fillStyle = ORANGE;
   ctx.fillText("!", MARGE + l, y);
-  feuilleCircuit(ctx, 960, 1064, 0.62, 28, 0.95);
-  feuilleCircuit(ctx, 1030, 1130, 0.34, 70, 0.8);
+  feuilleCircuit(ctx, 960, bas + 64, compact ? 0.5 : 0.62, 28, 0.95);
+  feuilleCircuit(ctx, 1030, bas + 130, compact ? 0.28 : 0.34, 70, 0.8);
   return y;
 }
 
@@ -227,17 +230,19 @@ function pied(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche) {
 }
 
 export function dessinerMagazine(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche, d: DonneesAffiche) {
-  fond(ctx);
-  photo(ctx, r, d);
+  const n = r.partenaires.length;
+  const compact = estCompact(n);
+  const zone = zonePhoto("magazine", n);
+  fond(ctx, zone.h);
+  photo(ctx, r, d, zone);
   entete(ctx, r, e);
-  theme(ctx, r, e);
-  const finTitre = jySerai(ctx, r);
-  const finIdentite = identite(ctx, r, d, finTitre + 28);
+  theme(ctx, r, e, zone.h);
+  const finTitre = jySerai(ctx, r, zone.h, compact);
+  const finIdentite = identite(ctx, r, d, finTitre + (compact ? 20 : 28));
 
   const basContenu = H - 96;
   const ecart = 24;
   const libre = basContenu - (finIdentite + ecart);
-  const n = r.partenaires.length;
   const carte = hauteurCartePartenaires(n, W - 120, libre - HAUTEUR_CARTE - ecart - TITRE_PARTENAIRES);
   const bloc = HAUTEUR_CARTE + (n > 0 ? ecart + TITRE_PARTENAIRES + carte : 0);
   const yCarte = finIdentite + ecart + Math.max(0, (libre - bloc) / 2);

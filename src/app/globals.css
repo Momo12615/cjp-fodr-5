@@ -91,19 +91,21 @@ button {
 /* Ligne de balayage */
 .circuit-bg::after {
   content: "";
+  /* Calque de toute la hauteur, bande de 150 px collée en bas : on le fait
+     glisser avec transform (GPU), sans recalcul de mise en page ni CLS. */
   position: absolute;
-  top: -100%;
-  left: 0;
-  width: 100%;
-  height: 150px;
+  inset: 0;
   background: linear-gradient(
-    to bottom,
-    transparent,
-    rgba(255, 152, 0, 0.08) 50%,
-    rgba(255, 152, 0, 0.12) 52%,
-    rgba(255, 152, 0, 0.08) 54%,
-    transparent
-  );
+      to bottom,
+      transparent,
+      rgba(255, 152, 0, 0.08) 50%,
+      rgba(255, 152, 0, 0.12) 52%,
+      rgba(255, 152, 0, 0.08) 54%,
+      transparent
+    )
+    bottom / 100% 150px no-repeat;
+  transform: translateY(-100%);
+  will-change: transform, opacity;
   animation: scanline 6s ease-in-out infinite;
   pointer-events: none;
   z-index: 1;
@@ -111,7 +113,7 @@ button {
 
 @keyframes scanline {
   0% {
-    top: -100px;
+    transform: translateY(calc(-100% + 50px));
     opacity: 0;
   }
   10% {
@@ -121,7 +123,7 @@ button {
     opacity: 1;
   }
   100% {
-    top: 100%;
+    transform: translateY(150px);
     opacity: 0;
   }
 }

@@ -4,6 +4,8 @@ import { useRef } from "react";
 
 import { gsap, useGSAP } from "@/lib/gsap";
 
+import { BASCULE, suivreHauteurPage } from "./defilement";
+
 const COULEURS = ["#ff9800", "#ffc56b", "#3f3f46", "#a1a1aa", "#e4e4e7"];
 const RAYON = 70;
 const CIRCONFERENCE = 2 * Math.PI * RAYON;
@@ -19,12 +21,13 @@ export function AnneauDevenir({ parts }: { parts: { libelle: string; pourcentage
   useGSAP(
     () => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      suivreHauteurPage();
       gsap.from(".anneau-part", {
         strokeDasharray: `0 ${CIRCONFERENCE}`,
         duration: 1.4,
         stagger: 0.15,
         ease: "power3.out",
-        scrollTrigger: { trigger: racine.current, start: "top 80%", once: true },
+        scrollTrigger: { trigger: racine.current, start: "top 80%", end: "bottom 10%", toggleActions: BASCULE },
       });
       gsap.from(".anneau-legende li", {
         autoAlpha: 0,
@@ -32,7 +35,7 @@ export function AnneauDevenir({ parts }: { parts: { libelle: string; pourcentage
         duration: 0.6,
         stagger: 0.08,
         ease: "expo.out",
-        scrollTrigger: { trigger: racine.current, start: "top 80%", once: true },
+        scrollTrigger: { trigger: racine.current, start: "top 80%", end: "bottom 10%", toggleActions: BASCULE },
       });
     },
     { scope: racine },

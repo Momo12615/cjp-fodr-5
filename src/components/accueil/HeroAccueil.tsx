@@ -135,6 +135,16 @@ export function HeroAccueil({ statistiques, inscription }: { statistiques?: Reac
         // Lueur orange qui respire derrière le texte en particules.
         gsap.to(".hero-lueur", { scale: 1.15, opacity: 0.9, duration: 3.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
 
+        // Disparition au défilement : le contenu monte, rétrécit un peu et s'efface à mesure
+        // que la page descend ; il revient de la même façon quand on remonte (lié au défilement).
+        gsap.to(".hero-contenu", {
+          opacity: 0,
+          y: -90,
+          scale: 0.96,
+          ease: "none",
+          scrollTrigger: { trigger: racine.current, start: "top top", end: "bottom top", scrub: 0.6 },
+        });
+
         return restaurer;
       });
 

@@ -6,6 +6,7 @@ import { CommentCaMarche } from "@/components/accueil/CommentCaMarche";
 import { HeroAccueil } from "@/components/accueil/HeroAccueil";
 import { LiensContact } from "@/components/accueil/LiensContact";
 import { SectionAPropos } from "@/components/accueil/SectionAPropos";
+import { SectionComite } from "@/components/accueil/SectionComite";
 import { SectionEvenement } from "@/components/accueil/SectionEvenement";
 import { SectionFaq } from "@/components/accueil/SectionFaq";
 import { SectionGalerie } from "@/components/accueil/SectionGalerie";
@@ -50,6 +51,9 @@ export default function Accueil() {
         <SectionProjets />
         <Suspense fallback={null}>
           <SectionGalerie />
+        </Suspense>
+        <Suspense fallback={null}>
+          <SectionComite />
         </Suspense>
         <Suspense fallback={null}>
           <SectionPartenaires />

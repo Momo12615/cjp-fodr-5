@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Media } from "@/lib/medias";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 
+import { revelerParLots } from "./defilement";
+
 const VISIBLES = 9;
 
 /**
@@ -27,14 +29,9 @@ export function GalerieEdition({ photos, edition }: { photos: Media[]; edition: 
         const cartes = gsap.utils.toArray<HTMLElement>(".galerie-carte:not([data-vue])");
         if (!cartes.length) return;
         cartes.forEach((c) => c.setAttribute("data-vue", ""));
-        gsap.set(cartes, { autoAlpha: 0, y: 60, scale: 0.94 });
-        ScrollTrigger.batch(cartes, {
-          start: "top 92%",
-          once: true,
-          onEnter: (lot) =>
-            gsap.to(lot, { autoAlpha: 1, y: 0, scale: 1, duration: 1, stagger: 0.08, ease: "expo.out", overwrite: true }),
-        });
+        const arreter = revelerParLots(cartes, { depart: { autoAlpha: 0, y: 60, scale: 0.94 }, debut: "top 92%", fin: "bottom 4%", decalage: 0.08 });
         ScrollTrigger.refresh();
+        return arreter;
       });
     },
     { scope: racine, dependencies: [toutes] },

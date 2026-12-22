@@ -145,6 +145,7 @@ model Admin {
   actions           JournalAction[]
   liens             LienInscription[]
   liensFlasher      LienFlasher[]
+  invitations       Invitation[]
   createdAt         DateTime          @default(now())
 
   @@map("admins")
@@ -249,4 +250,59 @@ model LienFlasher {
   createdAt       DateTime     @default(now())
 
   @@map("liens_flasher")
+}
+
+/// Invitation à créer un compte d'administration, envoyée par e-mail.
+/// Seule l'empreinte SHA-256 du jeton est stockée : le lien n'est connu que de l'invité.
+model Invitation {
+  id           String    @id @default(cuid())
+  email        String
+  nom          String
+  role         RoleAdmin @default(ADMIN)
+  jetonHash    String    @unique
+  expireLe     DateTime
+  accepteeLe   DateTime?
+  annuleeLe    DateTime?
+  envois       Int       @default(1)
+  dernierEnvoi DateTime  @default(now())
+  invitePar    Admin?    @relation(fields: [inviteParId], references: [id], onDelete: SetNull)
+  inviteParId  String?
+  createdAt    DateTime  @default(now())
+
+  @@index([email])
+  @@map("invitations")
+}
+
+/// Étage de l'organigramme du comité sur l'accueil (de haut en bas).
+enum PoleComite {
+  DIRECTION
+  ORGANISATION
+  FORMATIONS
+  RESSOURCES
+  AUTRE
+}
+
+/// Membre du comité d'organisation, affiché en organigramme sur l'accueil. Photo facultative
+/// (sinon un pictogramme selon le poste), stockée dans Backblaze B2 (dossier comite/) et
+/// servie par /api/comite/[id]/photo.
+model MembreComite {
+  id             String     @id @default(cuid())
+  nom            String
+  /// Fonction dans le comité, ex. « Président », « 2ème chargé aux formations »
+  poste          String
+  pole           PoleComite @default(AUTRE)
+  visible        Boolean    @default(true)
+  /// Ordre d'affichage dans son pôle (croissant)
+  ordre          Int        @default(0)
+  photoCle       String?
+  photoFichierId String?
+  photoType      String?
+  photoLargeur   Int?
+  photoHauteur   Int?
+  photoTaille    Int?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  @@index([visible, pole, ordre])
+  @@map("membres_comite")
 }

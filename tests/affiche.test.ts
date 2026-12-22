@@ -13,7 +13,10 @@ import {
   nomFichierAffiche,
   placerPhoto,
   tailleQuiTient,
-  ZONES_PHOTO,
+  zonePhoto,
+  estCompact,
+  MODELES_AFFICHE,
+  type ModeleAffiche,
 } from "../src/lib/affiche";
 
 // Mesure simple : 10 px par caractère
@@ -106,10 +109,17 @@ describe("placerPhoto", () => {
     expect(p.dy).toBe(-125);
   });
 
-  it("borne le zoom entre 1 et 4", () => {
-    expect(placerPhoto(image, { zoom: 0.2, dx: 0, dy: 0 }, { l: 500, h: 500 }).zoom).toBe(1);
+  it("borne le zoom entre 0,4 et 4", () => {
+    expect(placerPhoto(image, { zoom: 0.2, dx: 0, dy: 0 }, { l: 500, h: 500 }).zoom).toBe(0.4);
     expect(placerPhoto(image, { zoom: 9, dx: 0, dy: 0 }, { l: 500, h: 500 }).zoom).toBe(4);
   });
+});
+
+it("photo dézoomée : plus petite que la zone, elle ne peut pas en sortir", () => {
+  const p = placerPhoto({ largeur: 800, hauteur: 1200 }, { zoom: 0.5, dx: 999, dy: 0 }, { l: 500, h: 500 });
+  expect(p.l).toBe(250);
+  expect(p.h).toBe(375);
+  expect(p.dx).toBe(125);
 });
 
 describe("modèles", () => {
@@ -119,18 +129,29 @@ describe("modèles", () => {
   });
 
   it("zones de photo dans l'affiche", () => {
-    for (const z of Object.values(ZONES_PHOTO)) {
-      expect(z.x).toBeGreaterThanOrEqual(0);
-      expect(z.x + z.l).toBeLessThanOrEqual(1080);
-      expect(z.y + z.h).toBeLessThanOrEqual(1920);
+    for (const m of Object.keys(MODELES_AFFICHE) as ModeleAffiche[]) {
+      for (const n of [0, 40]) {
+        const z = zonePhoto(m, n);
+        expect(z.x).toBeGreaterThanOrEqual(0);
+        expect(z.x + z.l).toBeLessThanOrEqual(1080);
+        expect(z.y + z.h).toBeLessThanOrEqual(1920);
+      }
+      // Avec beaucoup de partenaires, la photo laisse de la place aux logos
+      expect(zonePhoto(m, 40).h).toBeLessThan(zonePhoto(m, 0).h);
     }
   });
 
   it("le disque de la photo ronde exclut les coins", () => {
-    const z = ZONES_PHOTO.fodr5;
+    const z = zonePhoto("fodr5", 0);
     expect(dansZonePhoto(z, z.x + z.l / 2, z.y + z.h / 2)).toBe(true);
     expect(dansZonePhoto(z, z.x + 5, z.y + 5)).toBe(false);
-    expect(dansZonePhoto(ZONES_PHOTO.cjp, ZONES_PHOTO.cjp.x + 5, ZONES_PHOTO.cjp.y + 5)).toBe(true);
+    const c = zonePhoto("cjp", 0);
+    expect(dansZonePhoto(c, c.x + 5, c.y + 5)).toBe(true);
+  });
+
+  it("mise en page compacte au-delà de 16 partenaires", () => {
+    expect(estCompact(16)).toBe(false);
+    expect(estCompact(17)).toBe(true);
   });
 
   it("photo dans une zone rectangulaire", () => {

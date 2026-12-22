@@ -12,7 +12,7 @@ const R = 8;
 const P = 1;
 const LONGUEUR = 64;
 
-export const LONGUEUR_MIN_MOT_DE_PASSE = 10;
+export { LONGUEUR_MIN_MOT_DE_PASSE } from "./regles";
 
 function deriver(motDePasse: string, sel: Buffer, n: number, r: number, p: number): Promise<Buffer> {
   const options: ScryptOptions = { N: n, r, p, maxmem: 128 * n * r * 2 };
