@@ -10,7 +10,8 @@ import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { PictoComite } from "@/components/comite/PictoComite";
 import { iconePoste, ORDRE_POLES, POLES_COMITE, type PoleComite } from "@/lib/organigramme";
-import { COTE_PHOTO, TAILLE_MAX_PHOTO } from "@/lib/photos";
+import { TAILLE_MAX_PHOTO } from "@/lib/photos";
+import { reduirePhoto } from "@/lib/reduirePhoto";
 
 import {
   basculerVisibiliteMembre,
@@ -23,28 +24,6 @@ import {
 } from "./actions";
 
 export type MembreAdmin = { id: string; nom: string; poste: string; pole: PoleComite; visible: boolean; photo: string | null };
-
-/**
- * Réduit la photo dans le navigateur (côté le plus long : 800 px, JPEG) : une photo de
- * téléphone de plusieurs Mo devient un fichier d'environ 100 Ko, envoyé rapidement.
- */
-async function reduirePhoto(f: File): Promise<File> {
-  const image = await createImageBitmap(f, { imageOrientation: "from-image" });
-  const echelle = Math.min(1, COTE_PHOTO / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * echelle);
-  canvas.height = Math.round(image.height * echelle);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas");
-  ctx.fillStyle = "#ffffff"; // fond blanc pour les PNG transparents
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  image.close();
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.86));
-  if (!blob) throw new Error("toBlob");
-  return new File([blob], f.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
-}
 
 /* ---------- Fenêtre ajout / modification ---------- */
 

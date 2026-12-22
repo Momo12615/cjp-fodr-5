@@ -58,6 +58,13 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   `src/lib/auth/dal.ts`.
 - **Formations** : création, modification, ouverture et fermeture des inscriptions,
   suppression (refusée s'il y a des inscrits).
+- **Formateurs** : nom, spécialité, courte présentation et photo facultatives (initiales à la place),
+  ordre d'affichage, masquage, modification et suppression. Affichés dans « Nos formateurs » sur
+  l'accueil (section masquée tant qu'aucun n'est visible ; cache `formateurs-publics`). Photo traitée
+  comme celle du comité : réduite dans le navigateur, revérifiée, stockée dans Backblaze B2 (dossier
+  `formateurs/`) et servie par `/api/formateurs/[id]/photo`.
+  Une formation peut avoir plusieurs formateurs (cases à cocher dans le formulaire de la formation).
+  Le champ facultatif « Fonction » (ex. « Co-fondatrice Fata.School ») est imprimé sur leur affiche.
 - **Candidats** : liste filtrable (recherche, formation, sexe, licence, département), export CSV,
   fiche modifiable, inscription par un administrateur (même à une formation fermée au public).
 - **Certificats** : choix du modèle utilisé pour tous les téléchargements (`src/lib/pdf/modeles.ts`),
@@ -142,6 +149,20 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   expiration facultative, désactivables), avec compteurs de visites et de téléchargements, message WhatsApp et
   QR code ; l'éditeur y est aussi disponible pour préparer les affiches des intervenants.
 
+
+### Affiches des formateurs
+
+Dans **Flasher → Affiches des formateurs** : une affiche « FORMATION » (PNG) par formateur affecté à une
+formation, avec les mêmes informations que l'affiche « J'y serai ! » (édition et code, nom et thème du
+forum, dates et lieu de la formation, « Labé · Guinée », partenaires, site), plus le thème de la formation
+(son intitulé), le nom et la fonction. Deux modèles au choix :
+
+- **Paysage CJP** (1200 × 1080, publication) : blanc et orange, d'après l'affiche du FODR ;
+- **Story FODR-5** (1080 × 1920) : le modèle « J'y serai ! » FODR-5, avec le bandeau « FORMATION », la
+  pastille « Formateur » ou « Formatrice » et « Formation : « … » » sous le nom.
+
+Textes modifiables et photo recadrable (zoom, haut ↔ bas) avant le téléchargement ; dessinée dans le
+navigateur (`src/components/affiche/formateur/`), rien n'est enregistré.
 ## Charte graphique
 
 Reprise du site officiel du CJP (`cjp-front`) :
@@ -219,7 +240,7 @@ Les textes et chiffres des sections parcours, impact et projets viennent de la v
 
 Le contenu éditable est réuni dans **`src/lib/site.ts`** : événement (`EVENEMENT` : code, dates, lieu, thème, panels),
 édition précédente, contacts (e-mail, téléphone, WhatsApp), réseaux, site officiel, hébergeur, noms et rôles
-des portraits, photos du CJP, noms et liens des partenaires, formateurs. **Un champ vide n'est pas affiché** :
+des portraits, photos du CJP, noms et liens des partenaires. **Un champ vide n'est pas affiché** :
 les sections partenaires et formateurs restent masquées tant qu'elles sont vides.
 
 Photos : déposez les images (JPG, PNG ou WebP) dans **`public/fodr-4/`** pour la galerie. Elles sont

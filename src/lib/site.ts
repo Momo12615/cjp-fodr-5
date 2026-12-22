@@ -268,9 +268,6 @@ export const PHOTOS_CJP: { image: string; alt: string; largeur: number; hauteur:
   { image: "/images/galerie/cjp-2.jpg", alt: "Quatre membres du CJP avec leurs diplômes", largeur: 900, hauteur: 805 },
 ];
 
-/** Formateurs : photo carrée dans public/images/formateurs. Section masquée tant que la liste est vide. */
-export const FORMATEURS: { nom: string; specialite: string; photo: string }[] = [];
-
 /** Légende d'un portrait : « Nom · Rôle », ou null si rien n'est renseigné. */
 export function legendePortrait(i: number): string | null {
   const p = PORTRAITS[i];

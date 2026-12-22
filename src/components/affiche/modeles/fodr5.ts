@@ -169,7 +169,7 @@ function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, zone: ZonePhot
   feuilleCircuit(ctx, cx - rayon - 20 * k, cy + rayon - 90 * k, 0.55 * k, -40, 0.9);
 }
 
-function jySerai(ctx: Ctx, r: RessourcesAffiche, cercle: Cercle, compact: boolean) {
+function jySerai(ctx: Ctx, r: RessourcesAffiche, cercle: Cercle, compact: boolean, bandeau = "J'Y SERAI !") {
   const y = cercle.cy + cercle.r + (compact ? 24 : 30);
   const k = compact ? 0.8 : 1;
   ctx.save();
@@ -177,7 +177,7 @@ function jySerai(ctx: Ctx, r: RessourcesAffiche, cercle: Cercle, compact: boolea
   ctx.rotate((-4 * Math.PI) / 180);
   ctx.scale(k, k);
   police(ctx, r, 800, 92, 1);
-  const texte = "J'Y SERAI !";
+  const texte = bandeau;
   const l = ctx.measureText(texte).width + 100;
   ctx.shadowColor = "rgba(0,0,0,0.35)";
   ctx.shadowBlur = 24;
@@ -228,7 +228,7 @@ function identite(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, y0: number,
     police(ctx, r, 400, 24);
     ctx.fillStyle = "rgba(255,255,255,0.7)";
     y += 8;
-    for (const ligne of couperLignes(`Panel : « ${d.panel} »`, (t) => ctx.measureText(t).width, 920, 2)) {
+    for (const ligne of couperLignes(`${d.libellePanel ?? "Panel"} : « ${d.panel} »`, (t) => ctx.measureText(t).width, 920, 2)) {
       y += 30;
       texteCentre(ctx, ligne, y);
     }
@@ -297,7 +297,7 @@ export function dessinerFodr5(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffich
   entete(ctx, r);
   titre(ctx, r, e, compact);
   photo(ctx, r, d, zone, cercle);
-  jySerai(ctx, r, cercle, compact);
+  jySerai(ctx, r, cercle, compact, d.bandeau);
 
   const finIdentite = identite(ctx, r, d, cercle.cy + cercle.r + (compact ? 108 : 128), compact);
   const basContenu = 1812;

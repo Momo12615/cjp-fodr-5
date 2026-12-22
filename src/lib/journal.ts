@@ -42,7 +42,12 @@ export type TypeAction =
   | "COMITE_MEMBRE_MODIFIE"
   | "COMITE_MEMBRE_SUPPRIME"
   | "COMITE_MEMBRE_AFFICHE"
-  | "COMITE_MEMBRE_MASQUE";
+  | "COMITE_MEMBRE_MASQUE"
+  | "FORMATEUR_AJOUTE"
+  | "FORMATEUR_MODIFIE"
+  | "FORMATEUR_SUPPRIME"
+  | "FORMATEUR_AFFICHE"
+  | "FORMATEUR_MASQUE";
 
 export async function journaliser(
   adminId: string | null,

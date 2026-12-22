@@ -45,6 +45,10 @@ export type DonneesAffiche = {
   profession: string;
   role: string;
   panel?: string;
+  /** Libellé devant `panel` (défaut « Panel ») ; « Formation » sur les affiches des formateurs. */
+  libellePanel?: string;
+  /** Texte du bandeau (défaut « J'Y SERAI ! ») ; « FORMATION » sur les affiches des formateurs. */
+  bandeau?: string;
   photo: (ImageAffiche & Recadrage) | null;
 };
 

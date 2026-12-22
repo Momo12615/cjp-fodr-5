@@ -50,6 +50,8 @@ model Formation {
   inscriptionsOuvertes Boolean           @default(false)
   inscriptions         Inscription[]
   liens                LienInscription[]
+  /// Formateurs qui animent la formation (onglet Formateurs ; affiches du Flasher)
+  formateurs           Formateur[]
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
@@ -305,4 +307,31 @@ model MembreComite {
 
   @@index([visible, pole, ordre])
   @@map("membres_comite")
+}
+
+/// Formateurs affichés dans « Nos formateurs » sur l'accueil (onglet Formateurs de l'administration).
+model Formateur {
+  id             String   @id @default(cuid())
+  nom            String
+  /// Domaine enseigné, ex. « Développement mobile », « Réseaux et sécurité »
+  specialite     String
+  /// Courte présentation (facultative)
+  bio            String?
+  /// Fonction ou organisation, imprimée sous le nom sur l'affiche, ex. « Co-fondatrice Fata.School »
+  fonction       String?
+  formations     Formation[]
+  visible        Boolean  @default(true)
+  /// Ordre d'affichage (croissant)
+  ordre          Int      @default(0)
+  photoCle       String?
+  photoFichierId String?
+  photoType      String?
+  photoLargeur   Int?
+  photoHauteur   Int?
+  photoTaille    Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([visible, ordre])
+  @@map("formateurs")
 }

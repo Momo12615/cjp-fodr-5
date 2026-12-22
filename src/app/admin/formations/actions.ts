@@ -21,6 +21,8 @@ import { TAG_FORMATIONS } from "@/lib/accueil";
 export type EtatFormulaireFormation = {
   erreurs?: ErreursFormation;
   saisie?: SaisieFormation;
+  /** Formateurs cochés, renvoyés avec la saisie si elle est refusée. */
+  formateurs?: string[];
   succes?: string;
 };
 
@@ -47,6 +49,14 @@ function enDonneesPrisma(d: DonneesFormation) {
   };
 }
 
+/** Formateurs cochés dans le formulaire : seulement des identifiants qui existent. */
+async function lireFormateurs(formData: FormData): Promise<string[]> {
+  const ids = [...new Set(formData.getAll("formateurs").map(String).filter(Boolean))].slice(0, 50);
+  if (ids.length === 0) return [];
+  const existants = await prisma.formateur.findMany({ where: { id: { in: ids } }, select: { id: true } });
+  return existants.map((f) => f.id);
+}
+
 function estDoublonTitre(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 }
@@ -56,18 +66,23 @@ const TITRE_PRIS: ErreursFormation = { titre: "Une formation porte déjà ce tit
 export async function creerFormation(_: EtatFormulaireFormation, formData: FormData): Promise<EtatFormulaireFormation> {
   const admin = await exigerAdmin();
   const saisie = lireSaisieFormation(formData);
+  const formateurs = await lireFormateurs(formData);
   const v = validerFormation(saisie);
-  if (!v.ok) return { erreurs: v.erreurs, saisie };
+  if (!v.ok) return { erreurs: v.erreurs, saisie, formateurs };
 
   let id: string;
   try {
     const f = await prisma.formation.create({
-      data: { ...enDonneesPrisma(v.donnees), slug: await slugDisponible(v.donnees.titre) },
+      data: {
+        ...enDonneesPrisma(v.donnees),
+        slug: await slugDisponible(v.donnees.titre),
+        formateurs: { connect: formateurs.map((fid) => ({ id: fid })) },
+      },
       select: { id: true },
     });
     id = f.id;
   } catch (e) {
-    if (estDoublonTitre(e)) return { erreurs: TITRE_PRIS, saisie };
+    if (estDoublonTitre(e)) return { erreurs: TITRE_PRIS, saisie, formateurs };
     throw e;
   }
 
@@ -84,16 +99,21 @@ export async function modifierFormation(
 ): Promise<EtatFormulaireFormation> {
   const admin = await exigerAdmin();
   const saisie = lireSaisieFormation(formData);
+  const formateurs = await lireFormateurs(formData);
   const v = validerFormation(saisie);
-  if (!v.ok) return { erreurs: v.erreurs, saisie };
+  if (!v.ok) return { erreurs: v.erreurs, saisie, formateurs };
 
   try {
     await prisma.formation.update({
       where: { id },
-      data: { ...enDonneesPrisma(v.donnees), slug: await slugDisponible(v.donnees.titre, id) },
+      data: {
+        ...enDonneesPrisma(v.donnees),
+        slug: await slugDisponible(v.donnees.titre, id),
+        formateurs: { set: formateurs.map((fid) => ({ id: fid })) },
+      },
     });
   } catch (e) {
-    if (estDoublonTitre(e)) return { erreurs: TITRE_PRIS, saisie };
+    if (estDoublonTitre(e)) return { erreurs: TITRE_PRIS, saisie, formateurs };
     throw e;
   }
 

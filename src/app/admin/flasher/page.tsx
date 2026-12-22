@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import QRCode from "qrcode";
-import { ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, ImagePlus, Link2, Presentation } from "lucide-react";
 
 import { EditeurAffiche } from "@/components/affiche/EditeurAffiche";
-import { estModeleAffiche, evenementAffiche, messageAffiche, MODELES_AFFICHE, ROLES_AFFICHE } from "@/lib/affiche";
+import { EditeurAfficheFormateur, type AffectationAffiche } from "@/components/affiche/formateur/EditeurAfficheFormateur";
+import { datesAffiche, estModeleAffiche, evenementAffiche, messageAffiche, MODELES_AFFICHE, ROLES_AFFICHE } from "@/lib/affiche";
+import { isoJour } from "@/lib/afficheFormateur";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { urlPhotoFormateur } from "@/lib/formateurs";
 import { etatLien } from "@/lib/liens";
 import { origineSite } from "@/lib/origine";
 import { partenairesPublics } from "@/lib/partenaires";
@@ -50,23 +54,99 @@ async function chargerLiens(origine: string, maintenant: number): Promise<LienFl
   );
 }
 
+/** Chaque formateur de chaque formation : une affiche « FORMATION » possible. */
+async function chargerAffectations(): Promise<AffectationAffiche[]> {
+  const formations = await prisma.formation.findMany({
+    where: { formateurs: { some: {} } },
+    orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
+    select: {
+      id: true,
+      titre: true,
+      dateDebut: true,
+      dateFin: true,
+      lieu: true,
+      formateurs: {
+        orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
+        select: { id: true, nom: true, fonction: true, photoCle: true, updatedAt: true },
+      },
+    },
+  });
+  return formations.flatMap((f) => {
+    const { jours, mois } = datesAffiche(isoJour(f.dateDebut), isoJour(f.dateFin));
+    return f.formateurs.map((x) => ({
+      cle: `${f.id}:${x.id}`,
+      formation: f.titre,
+      jours,
+      mois,
+      lieu: f.lieu ?? EVENEMENT.lieu,
+      nom: x.nom,
+      fonction: x.fonction ?? "",
+      photo: urlPhotoFormateur(x),
+    }));
+  });
+}
+
+const VUES = {
+  liens: { libelle: "Liens « J'y serai ! »", Icone: Link2 },
+  formateurs: { libelle: "Affiches des formateurs", Icone: Presentation },
+  creer: { libelle: "Créer une affiche", Icone: ImagePlus },
+} as const;
+type Vue = keyof typeof VUES;
+
+function lireVue(v: string | string[] | undefined): Vue {
+  const x = Array.isArray(v) ? v[0] : v;
+  return x === "formateurs" || x === "creer" ? x : "liens";
+}
+
 export default async function PageFlasher({ searchParams }: PageProps<"/admin/flasher">) {
   await exigerAdmin();
   const p = await searchParams;
+  const vue = lireVue(p.vue);
   const [origine, maintenant] = await Promise.all([origineSite(), heureRequete()]);
-  const [liens, partenaires] = await Promise.all([chargerLiens(origine, maintenant), partenairesPublics()]);
+  // Seules les données de l'onglet ouvert sont chargées (le nombre d'affectations sert au compteur).
+  const [liens, partenaires, affectations] = await Promise.all([
+    vue === "liens" ? chargerLiens(origine, maintenant) : Promise.resolve([] as LienFlasherAdmin[]),
+    vue === "liens" ? Promise.resolve([]) : partenairesPublics(),
+    chargerAffectations(),
+  ]);
+  const logos = partenaires.map((x) => ({ nom: x.nom, logo: x.logo, largeur: x.largeur, hauteur: x.hauteur }));
   const urlGenerale = `${origine}/affiche`;
   const totalTelechargements = liens.reduce((s, l) => s + l.telechargements, 0);
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-extrabold text-black">Liens « J&apos;y serai ! »</h2>
-            <p className="text-sm text-black/55">
-              Chacun crée son affiche (format story, 3 modèles) avec sa photo, son nom et sa profession. Les logos
-              des partenaires visibles sont ajoutés automatiquement.
+    <div className="flex flex-col gap-6">
+      <nav aria-label="Sections du Flasher" className="flex flex-wrap gap-2 rounded-2xl border border-black/5 bg-white p-1.5 shadow-sm">
+        {(Object.keys(VUES) as Vue[]).map((v) => {
+          const { libelle, Icone } = VUES[v];
+          const actif = v === vue;
+          return (
+            <Link
+              key={v}
+              href={v === "liens" ? "/admin/flasher" : `/admin/flasher?vue=${v}`}
+              scroll={false}
+              aria-current={actif ? "page" : undefined}
+              className={`inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-[13px] font-bold transition-colors ${
+                actif ? "bg-black text-primary shadow" : "text-black/55 hover:bg-black/5 hover:text-black"
+              }`}
+            >
+              <Icone size={16} />
+              {libelle}
+              {v === "formateurs" && affectations.length > 0 && (
+                <span className={`rounded-full px-2 py-0.5 text-[11px] ${actif ? "bg-primary text-black" : "bg-black/5 text-black/60"}`}>
+                  {affectations.length}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {vue === "liens" && (
+        <section className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <p className="max-w-3xl text-sm text-black/55">
+              Chacun crée son affiche (format story, 3 modèles) avec sa photo, son nom et sa profession. Les logos des
+              partenaires visibles sont ajoutés automatiquement.
               {liens.length > 0 && (
                 <>
                   {" "}
@@ -75,40 +155,60 @@ export default async function PageFlasher({ searchParams }: PageProps<"/admin/fl
                 </>
               )}
             </p>
+            <a href="/affiche" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary hover:underline">
+              <ExternalLink size={14} /> Ouvrir la page publique
+            </a>
           </div>
-          <a href="/affiche" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[13px] font-bold text-primary hover:underline">
-            <ExternalLink size={14} /> Ouvrir la page publique
-          </a>
-        </div>
 
-        <FormulaireLienFlasher lienCree={p.lienCree === "1"} />
+          <FormulaireLienFlasher lienCree={p.lienCree === "1"} />
 
-        {liens.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-black/45">
-            Aucun lien pour l&apos;instant. La page reste aussi accessible sans lien : <code className="text-[12px]">{urlGenerale}</code>
+          {liens.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-black/45">
+              Aucun lien pour l&apos;instant. La page reste aussi accessible sans lien : <code className="text-[12px]">{urlGenerale}</code>
+            </p>
+          ) : (
+            <ul className="grid gap-3 xl:grid-cols-2">
+              {liens.map((l) => (
+                <CarteLienFlasher key={l.id} l={l} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {vue === "formateurs" && (
+        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm md:p-7">
+          <p className="mb-5 max-w-3xl text-sm text-black/55">
+            Affiche « FORMATION » pour annoncer un formateur, en paysage (publication) ou en story (modèle FODR-5). Les
+            textes sont préremplis d&apos;après la formation et restent modifiables ; rien n&apos;est enregistré.
           </p>
-        ) : (
-          <ul className="grid gap-3 xl:grid-cols-2">
-            {liens.map((l) => (
-              <CarteLienFlasher key={l.id} l={l} />
-            ))}
-          </ul>
-        )}
-      </section>
+          {affectations.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-black/45">
+              Aucun formateur n&apos;est affecté à une formation. Ajoutez des formateurs dans l&apos;onglet{" "}
+              <Link href="/admin/formateurs" className="font-bold text-primary hover:underline">
+                Formateurs
+              </Link>
+              , puis cochez-les dans le formulaire d&apos;une{" "}
+              <Link href="/admin/formations" className="font-bold text-primary hover:underline">
+                formation
+              </Link>
+              .
+            </p>
+          ) : (
+            <EditeurAfficheFormateur affectations={affectations} partenaires={logos} evenement={evenementAffiche()} />
+          )}
+        </section>
+      )}
 
-      <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm md:p-8">
-        <h2 className="text-lg font-extrabold text-black">Créer une affiche</h2>
-        <p className="mb-6 text-sm text-black/55">
-          Aperçu identique à la page publique, pour vérifier le rendu ou préparer les affiches des intervenants. Rien n&apos;est
-          compté ni enregistré.
-        </p>
-        <EditeurAffiche
-          evenement={evenementAffiche()}
-          partenaires={partenaires.map((x) => ({ nom: x.nom, logo: x.logo, largeur: x.largeur, hauteur: x.hauteur }))}
-          panels={EVENEMENT.panels}
-          roleImpose={null}
-        />
-      </section>
+      {vue === "creer" && (
+        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm md:p-7">
+          <p className="mb-5 max-w-3xl text-sm text-black/55">
+            Aperçu identique à la page publique « J&apos;y serai ! », pour vérifier le rendu ou préparer les affiches des
+            intervenants. Rien n&apos;est compté ni enregistré.
+          </p>
+          <EditeurAffiche evenement={evenementAffiche()} partenaires={logos} panels={EVENEMENT.panels} roleImpose={null} />
+        </section>
+      )}
     </div>
   );
 }

@@ -47,7 +47,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
   const aModifier = un(p.modifier);
   const message = Object.keys(MESSAGES).find((k) => un(p[k]) === "1");
 
-  const [formations, edition] = await Promise.all([
+  const [formations, edition, formateurs] = await Promise.all([
     prisma.formation.findMany({
       orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
       select: {
@@ -62,8 +62,14 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
       },
     }),
     aModifier
-      ? prisma.formation.findUnique({ where: { id: aModifier }, include: { _count: { select: { inscriptions: true } } } })
+      ? prisma.formation.findUnique({
+          where: { id: aModifier },
+          include: { _count: { select: { inscriptions: true } }, formateurs: { select: { id: true } } },
+        })
       : null,
+    nouvelle || aModifier
+      ? prisma.formateur.findMany({ orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, nom: true, specialite: true } })
+      : [],
   ]);
 
   return (
@@ -151,7 +157,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
 
       {nouvelle && (
         <FenetreFormation titre="Nouvelle formation" sousTitre={`${EVENEMENT.code} · ${EVENEMENT.lieu}`}>
-          <FormulaireFormation action={creerFormation} initiale={PROCHAINE_EDITION} libelleBouton="Créer la formation" />
+          <FormulaireFormation action={creerFormation} initiale={PROCHAINE_EDITION} formateurs={formateurs} libelleBouton="Créer la formation" />
         </FenetreFormation>
       )}
 
@@ -172,6 +178,8 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
                 capacite: edition.capacite?.toString() ?? "",
                 inscriptionsOuvertes: edition.inscriptionsOuvertes,
               }}
+              formateurs={formateurs}
+              formateursChoisis={edition.formateurs.map((f) => f.id)}
               libelleBouton="Enregistrer"
             />
             <ActionsFormation

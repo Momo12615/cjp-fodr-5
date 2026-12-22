@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { Presentation } from "lucide-react";
 
 import { styles } from "@/components/ui/styles";
 import type { ChampFormation, SaisieFormation } from "@/lib/formations";
@@ -21,23 +22,34 @@ const VIDE: SaisieFormation = {
   inscriptionsOuvertes: false,
 };
 
+export type FormateurChoix = { id: string; nom: string; specialite: string };
+
 export function FormulaireFormation({
   action,
   initiale = VIDE,
+  formateurs = [],
+  formateursChoisis = [],
   libelleBouton,
   messageInitial,
 }: {
   action: Action;
   initiale?: SaisieFormation;
+  formateurs?: FormateurChoix[];
+  formateursChoisis?: string[];
   libelleBouton: string;
   messageInitial?: string;
 }) {
-  const [etat, envoyer, enCours] = useActionState(action, { saisie: initiale, succes: messageInitial });
+  const [etat, envoyer, enCours] = useActionState(action, {
+    saisie: initiale,
+    formateurs: formateursChoisis,
+    succes: messageInitial,
+  });
+  const coches = new Set(etat.formateurs ?? formateursChoisis);
   const valeurs = etat.saisie ?? initiale;
   const erreurs = etat.erreurs ?? {};
 
   // La clé force le remontage des champs non contrôlés quand le serveur renvoie la saisie
-  const cle = JSON.stringify(valeurs);
+  const cle = JSON.stringify([valeurs, etat.formateurs]);
 
   function champ(nom: ChampFormation, libelle: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) {
     const erreur = erreurs[nom];
@@ -106,6 +118,36 @@ export function FormulaireFormation({
         {champ("lieu", "Lieu (facultatif)", { maxLength: 120, placeholder: "Ex. Université de Labé" })}
         {champ("capacite", "Places (facultatif)", { type: "number", min: 1, max: 10000, inputMode: "numeric", placeholder: "Illimité" })}
       </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className={`${styles.libelle} mb-2`}>Formateurs (facultatif)</legend>
+        {formateurs.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-gray-200 px-4 py-3 text-[13px] text-gray-500">
+            Aucun formateur pour l&apos;instant.{" "}
+            <Link href="/admin/formateurs?nouveau=1" className="font-bold text-primary hover:underline">
+              Ajouter un formateur
+            </Link>
+          </p>
+        ) : (
+          <div className="grid max-h-56 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+            {formateurs.map((f) => (
+              <label
+                key={f.id}
+                className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 px-3 py-2.5 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+              >
+                <input type="checkbox" name="formateurs" value={f.id} defaultChecked={coches.has(f.id)} className="h-4 w-4 shrink-0 accent-primary" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-gray-800">{f.nom}</span>
+                  <span className="block truncate text-[11px] text-gray-500">{f.specialite}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+        <p className="ml-1 inline-flex items-center gap-1.5 text-[11px] text-gray-400">
+          <Presentation size={12} /> Ils servent aussi aux affiches « Formation » du Flasher.
+        </p>
+      </fieldset>
 
       <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
         <input
