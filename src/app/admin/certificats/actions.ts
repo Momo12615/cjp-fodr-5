@@ -2,7 +2,10 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 
+import { TAG_FORMATIONS } from "@/lib/accueil";
 import { exigerAdmin } from "@/lib/auth/dal";
+import { prisma } from "@/lib/db";
+import { delivrerCertificats } from "@/lib/delivrance";
 import { journaliser } from "@/lib/journal";
 import { estModele, MODELES } from "@/lib/pdf/modeles";
 import { enregistrerReglages, TAG_REGLAGES } from "@/lib/reglages";
@@ -24,4 +27,48 @@ export async function basculerTelechargements(ouvrir: boolean): Promise<void> {
   await journaliser(admin.id, ouvrir ? "TELECHARGEMENTS_OUVERTS" : "TELECHARGEMENTS_FERMES");
   updateTag(TAG_REGLAGES);
   revalidatePath("/admin", "layout");
+}
+
+export type ResultatDelivrance = { ok: true; nombre: number } | { ok: false; erreur: string };
+
+function apresDelivrance() {
+  updateTag(TAG_FORMATIONS); // accueil : bilan des éditions (nombre de certificats)
+  revalidatePath("/admin", "layout");
+}
+
+/** Délivre les certificats de toutes les inscriptions éligibles d'une formation. */
+export async function delivrerFormation(formationId: string): Promise<ResultatDelivrance> {
+  const admin = await exigerAdmin();
+  const formation = await prisma.formation.findUnique({ where: { id: String(formationId) }, select: { id: true, titre: true } });
+  if (!formation) return { ok: false, erreur: "Formation introuvable." };
+  try {
+    const nombre = await delivrerCertificats({ formationId: formation.id });
+    if (nombre > 0) await journaliser(admin.id, "CERTIFICATS_DELIVRES", formation.id, { titre: formation.titre, nombre });
+    apresDelivrance();
+    return { ok: true, nombre };
+  } catch {
+    return { ok: false, erreur: "La délivrance a échoué. Vérifiez la connexion et réessayez." };
+  }
+}
+
+/** Délivre le certificat d'une seule inscription (fiche candidat). */
+export async function delivrerInscription(inscriptionId: string): Promise<ResultatDelivrance> {
+  const admin = await exigerAdmin();
+  const i = await prisma.inscription.findUnique({
+    where: { id: String(inscriptionId) },
+    select: { id: true, candidatId: true, formation: { select: { titre: true } }, candidat: { select: { prenom: true, nom: true } } },
+  });
+  if (!i) return { ok: false, erreur: "Inscription introuvable." };
+  try {
+    const nombre = await delivrerCertificats({ id: i.id });
+    if (nombre === 0) return { ok: false, erreur: "Cette inscription n'est pas éligible ou a déjà un certificat." };
+    await journaliser(admin.id, "CERTIFICATS_DELIVRES", i.candidatId, {
+      titre: `${i.candidat.prenom} ${i.candidat.nom} — ${i.formation.titre}`,
+      nombre,
+    });
+    apresDelivrance();
+    return { ok: true, nombre };
+  } catch {
+    return { ok: false, erreur: "La délivrance a échoué. Vérifiez la connexion et réessayez." };
+  }
 }

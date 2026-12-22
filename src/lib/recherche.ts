@@ -6,8 +6,11 @@
  *  - au plus RESULTATS_MAX résultats ;
  *  - tous les mots saisis doivent figurer dans le nom (« diallo » seul ramène
  *    peu de lignes, « mamadou diallo » encore moins) ;
- *  - limitation du nombre de requêtes par adresse IP (route /api/recherche).
+ *  - un numéro de téléphone n'est cherché que complet et exact (jamais un morceau) ;
+ *  - limitation du nombre de requêtes par adresse IP (route /api/recherche), plus stricte pour les numéros.
  */
+
+import { normaliserTelephone } from "./telephone";
 
 export const LONGUEUR_MIN = 3;
 export const RESULTATS_MAX = 8;
@@ -32,14 +35,26 @@ export function lireCode(texte: string): string | null {
   return m ? `CJP-${m[1]}-${m[2].toUpperCase()}` : null;
 }
 
+/** La saisie ressemble à un numéro : seulement des chiffres et séparateurs, au moins 6 chiffres. */
+export function ressembleATelephone(texte: string): boolean {
+  const t = texte.trim();
+  return /^[\d\s().+-]+$/.test(t) && t.replace(/\D/g, "").length >= 6;
+}
+
 export type RequeteAnalysee =
   | { type: "code"; code: string }
+  | { type: "telephone"; telephone: string }
+  | { type: "telephone-invalide" }
   | { type: "nom"; mots: string[] }
   | { type: "trop-court" };
 
 export function analyserRequete(brute: string): RequeteAnalysee {
   const code = lireCode(brute);
   if (code) return { type: "code", code };
+  if (ressembleATelephone(brute)) {
+    const telephone = normaliserTelephone(brute.slice(0, 40));
+    return telephone ? { type: "telephone", telephone } : { type: "telephone-invalide" };
+  }
   const normalisee = normaliserNom(brute.slice(0, 120));
   if (normalisee.replace(/[ '-]/g, "").length < LONGUEUR_MIN) return { type: "trop-court" };
   const mots = [...new Set(normalisee.split(" ").filter((m) => m.length >= 2))].slice(0, MOTS_MAX);

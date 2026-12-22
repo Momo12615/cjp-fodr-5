@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
-import { Award, Download, Eye, ExternalLink, LayoutTemplate, ShieldCheck } from "lucide-react";
+import { connection } from "next/server";
+import { Award, CheckCircle2, Download, Eye, ExternalLink, LayoutTemplate, ShieldCheck } from "lucide-react";
 
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { LIMITES } from "@/lib/apercu";
+import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { MODELE_PAR_DEFAUT, MODELES, type IdModele } from "@/lib/pdf/modeles";
 import { lireReglagesDirect } from "@/lib/reglages";
+import { filtreEligible, formationEnCours } from "@/lib/regles-delivrance";
 import { EVENEMENT } from "@/lib/site";
 
-import { BoutonModele, InterrupteurTelechargements } from "./Commandes";
+import { BoutonDelivrer, BoutonModele, InterrupteurTelechargements } from "./Commandes";
 
 export const metadata: Metadata = { title: "Certificats" };
 export const instant = false;
@@ -18,12 +21,28 @@ const nombre = new Intl.NumberFormat("fr-FR");
 
 export default async function PageCertificats() {
   await exigerAdmin();
-  const [reglages, delivres, compteurs, derniere] = await Promise.all([
+  await connection();
+  const maintenant = new Date();
+  const [reglages, delivres, compteurs, derniere, aDelivrer, dejaDelivres] = await Promise.all([
     lireReglagesDirect(),
     prisma.certificat.count({ where: { revoque: false } }),
     prisma.certificat.aggregate({ _sum: { telechargements: true, verifications: true } }),
     prisma.formation.findFirst({ orderBy: { dateDebut: "desc" }, select: { titre: true } }),
+    prisma.formation.findMany({
+      where: { inscriptions: { some: filtreEligible } },
+      orderBy: { dateDebut: "desc" },
+      select: {
+        id: true,
+        titre: true,
+        dateDebut: true,
+        dateFin: true,
+        evenement: true,
+        _count: { select: { inscriptions: { where: filtreEligible } } },
+      },
+    }),
+    prisma.inscription.groupBy({ by: ["formationId"], where: { certificat: { isNot: null } }, _count: { _all: true } }),
   ]);
+  const delivresPar = new Map(dejaDelivres.map((g) => [g.formationId, g._count._all]));
 
   // Valeurs de l'aperçu : la prochaine édition, avec un nom d'exemple.
   const exemple = {
@@ -58,6 +77,46 @@ export default async function PageCertificats() {
           </div>
         ))}
       </div>
+
+      {/* Délivrance */}
+      <section className={styles.carte}>
+        <div className="flex items-center gap-2">
+          <Award size={17} className="text-primary" />
+          <h2 className={styles.titreCarte}>Délivrer les certificats</h2>
+        </div>
+        <p className={styles.sousTitreCarte}>
+          Inscriptions « Validée » ou « Présent » sans certificat. Le nom actuel du candidat est imprimé ; il devient
+          aussitôt trouvable sur l&apos;accueil.
+        </p>
+        {aDelivrer.length === 0 ? (
+          <p className="mt-5 flex items-center gap-2 rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">
+            <CheckCircle2 size={16} /> Toutes les inscriptions validées ont leur certificat.
+          </p>
+        ) : (
+          <ul className="mt-5 flex flex-col divide-y divide-black/5 rounded-2xl border border-black/5">
+            {aDelivrer.map((f) => {
+              const enCours = formationEnCours(f.dateFin, maintenant);
+              const deja = delivresPar.get(f.id) ?? 0;
+              return (
+                <li key={f.id} className="flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+                  <div className="min-w-0">
+                    <p className="font-bold text-black">{f.titre}</p>
+                    <p className="text-[12px] text-black/45">
+                      {formaterPeriode(f.dateDebut, f.dateFin)}
+                      {f.evenement && ` · ${f.evenement}`} · {nombre.format(f._count.inscriptions)} à délivrer
+                      {deja > 0 && ` · ${nombre.format(deja)} déjà délivré${deja > 1 ? "s" : ""}`}
+                    </p>
+                    {enCours && (
+                      <p className={`${styles.pastille} ${styles.pastilleOrange} mt-1.5`}>Formation pas encore terminée</p>
+                    )}
+                  </div>
+                  <BoutonDelivrer formationId={f.id} nombre={f._count.inscriptions} titre={f.titre} enCours={enCours} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       {/* Téléchargement sur l'accueil */}
       <section className={styles.carte}>

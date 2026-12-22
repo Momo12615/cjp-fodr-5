@@ -58,6 +58,7 @@ const ACTIONS: Record<string, { texte: string; Icone: LucideIcon; ton: string }>
   LIEN_SUPPRIME: { texte: "Lien supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
   MODELE_CERTIFICAT_CHOISI: { texte: "Modèle de certificat choisi", Icone: Award, ton: "bg-orange-50 text-orange-600" },
   TELECHARGEMENTS_OUVERTS: { texte: "Téléchargements ouverts", Icone: Unlock, ton: "bg-green-50 text-green-600" },
+  CERTIFICATS_DELIVRES: { texte: "Certificats délivrés", Icone: Award, ton: "bg-green-50 text-green-600" },
   TELECHARGEMENTS_FERMES: { texte: "Téléchargements fermés", Icone: Lock, ton: "bg-slate-100 text-slate-500" },
   PARTENAIRE_AJOUTE: { texte: "Partenaire ajouté", Icone: Handshake, ton: "bg-green-50 text-green-600" },
   PARTENAIRE_MODIFIE: { texte: "Partenaire modifié", Icone: Handshake, ton: "bg-orange-50 text-orange-600" },

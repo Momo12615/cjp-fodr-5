@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { ArrowLeft, Award, CalendarDays, Download, ExternalLink, GraduationCap, Link2, Mail, Pencil, Phone, ShieldCheck } from "lucide-react";
 
 import { NotificationDepuisUrl } from "@/components/ui/Notifications";
@@ -9,8 +10,10 @@ import { exigerAdmin } from "@/lib/auth/dal";
 import { nomComplet, SEXES, type SaisieCandidat } from "@/lib/candidats";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { estEligible, formationEnCours } from "@/lib/regles-delivrance";
 import { formaterTelephone } from "@/lib/telephone";
 
+import { BoutonDelivrer } from "../../certificats/Commandes";
 import { FenetreCandidat, SuppressionCandidat } from "./FicheCandidat";
 
 export const metadata: Metadata = { title: "Fiche candidat" };
@@ -65,6 +68,8 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
     },
   });
   if (!c) notFound();
+  await connection();
+  const maintenant = new Date();
 
   const nom = nomComplet(c.prenom, c.nom);
   const certificats = c.inscriptions.filter((i) => i.certificat).length;
@@ -189,6 +194,18 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
                       </div>
                       <span className={`${styles.pastille} ${s.classe}`}>{s.texte}</span>
                     </div>
+
+                    {estEligible(i.statut, Boolean(cert)) && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-3">
+                        <p className="text-[12px] text-black/45">Pas encore de certificat pour cette formation.</p>
+                        <BoutonDelivrer
+                          inscriptionId={i.id}
+                          titre={`${nom} — ${i.formation.titre}`}
+                          enCours={formationEnCours(i.formation.dateFin, maintenant)}
+                          compact
+                        />
+                      </div>
+                    )}
 
                     {cert && (
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-3">

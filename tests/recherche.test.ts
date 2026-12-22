@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { genererCode } from "../src/lib/codes";
-import { analyserRequete, lireCode, MOTS_MAX, normaliserNom } from "../src/lib/recherche";
+import { analyserRequete, lireCode, MOTS_MAX, normaliserNom, ressembleATelephone } from "../src/lib/recherche";
 
 describe("normaliserNom", () => {
   it("retire accents, casse et ponctuation", () => {
@@ -33,6 +33,17 @@ describe("analyserRequete", () => {
     expect(analyserRequete("Diallo  diallo Mamadou")).toEqual({ type: "nom", mots: ["diallo", "mamadou"] });
     const r = analyserRequete("aa bb cc dd ee ff gg hh");
     expect(r.type === "nom" && r.mots.length).toBe(MOTS_MAX);
+  });
+  it("reconnaît un numéro de téléphone complet, écrit de plusieurs façons", () => {
+    for (const saisie of ["627995550", "627 99 55 50", "+224 627 99 55 50", "00224627995550", "627-99-55-50"]) {
+      expect(analyserRequete(saisie)).toEqual({ type: "telephone", telephone: "+224627995550" });
+    }
+  });
+  it("refuse un morceau de numéro au lieu de le chercher", () => {
+    expect(analyserRequete("627995")).toEqual({ type: "telephone-invalide" });
+    expect(analyserRequete("62799555")).toEqual({ type: "telephone-invalide" });
+    expect(ressembleATelephone("diallo 62")).toBe(false);
+    expect(analyserRequete("2026").type).toBe("nom"); // trop peu de chiffres : reste une recherche par nom
   });
   it("priorise le code", () => {
     expect(analyserRequete("cjp-26-abcdef")).toEqual({ type: "code", code: "CJP-26-ABCDEF" });

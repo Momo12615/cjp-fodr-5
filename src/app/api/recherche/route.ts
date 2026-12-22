@@ -17,7 +17,8 @@ export type ResultatRecherche = {
 /**
  * GET /api/recherche?q=mamadou diallo
  * Renvoie au plus RESULTATS_MAX certificats dont le nom contient tous les mots saisis,
- * ou le certificat correspondant à un code exact (CJP-26-XXXXXX).
+ * le certificat correspondant à un code exact (CJP-26-XXXXXX),
+ * ou les certificats du candidat dont le numéro de téléphone complet correspond exactement.
  */
 export async function GET(request: NextRequest) {
   await connection();
@@ -34,6 +35,19 @@ export async function GET(request: NextRequest) {
   if (requete.type === "trop-court") {
     return Response.json({ resultats: [], total: 0, tropCourt: true });
   }
+  if (requete.type === "telephone-invalide") {
+    return Response.json({ resultats: [], telephoneInvalide: true });
+  }
+  if (requete.type === "telephone") {
+    // Plus strict que la recherche par nom : on ne doit pas pouvoir essayer des numéros en série.
+    const limiteTel = autoriser(`recherche-tel:${adresseClient(request.headers)}`, 10, 60_000);
+    if (!limiteTel.ok) {
+      return Response.json(
+        { erreur: `Trop de recherches par numéro. Réessayez dans ${limiteTel.reessayerDans} s.` },
+        { status: 429, headers: { "Retry-After": String(limiteTel.reessayerDans) } },
+      );
+    }
+  }
 
   const [trouves, reglages] = await Promise.all([
     prisma.certificat.findMany({
@@ -41,7 +55,9 @@ export async function GET(request: NextRequest) {
       revoque: false,
       ...(requete.type === "code"
         ? { code: requete.code }
-        : { AND: requete.mots.map((mot) => ({ nomNormalise: { contains: mot } })) }),
+        : requete.type === "telephone"
+          ? { inscription: { candidat: { telephone: requete.telephone } } }
+          : { AND: requete.mots.map((mot) => ({ nomNormalise: { contains: mot } })) }),
     },
     orderBy: [{ nomAffiche: "asc" }],
     take: RESULTATS_MAX + 1, // +1 : savoir s'il y en a davantage, sans les compter tous

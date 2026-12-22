@@ -239,8 +239,8 @@ export function HeroAccueil({ statistiques, inscription }: { statistiques?: Reac
           Retrouvez votre <span className="font-light italic text-primary">certificat</span>
         </h1>
         <p className="hero-sous-titre mt-4 max-w-2xl text-base font-light text-white/60 md:text-lg">
-          Tapez votre nom tel qu&apos;il figure sur la liste de présence, ou le code imprimé sous le QR code. Le PDF
-          officiel est généré à la demande, vérifiable en ligne.
+          Tapez votre nom tel qu&apos;il figure sur la liste de présence, votre numéro de téléphone complet, ou le
+          code imprimé sous le QR code. Le PDF officiel est généré à la demande, vérifiable en ligne.
         </p>
 
         <div className="hero-recherche mt-9 flex w-full justify-center">

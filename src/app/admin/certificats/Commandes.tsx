@@ -1,12 +1,12 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { Check, Download, Lock } from "lucide-react";
+import { Award, Check, Download, Lock } from "lucide-react";
 
 import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 
-import { basculerTelechargements, choisirModele } from "./actions";
+import { basculerTelechargements, choisirModele, delivrerFormation, delivrerInscription } from "./actions";
 
 /** Interrupteur : téléchargement des certificats ouvert ou fermé sur l'accueil. */
 export function InterrupteurTelechargements({ ouverts }: { ouverts: boolean }) {
@@ -103,6 +103,69 @@ export function BoutonModele({ id, actif }: { id: string; actif: boolean }) {
       className={styles.boutonPrincipal}
     >
       {enCours ? "Enregistrement…" : "Utiliser ce modèle"}
+    </button>
+  );
+}
+
+/**
+ * Bouton « Délivrer » : pour toute une formation (formationId) ou une seule inscription (inscriptionId).
+ * Demande confirmation, en prévenant si la formation n'est pas terminée.
+ */
+export function BoutonDelivrer({
+  formationId,
+  inscriptionId,
+  nombre = 1,
+  titre,
+  enCours: formationEnCours = false,
+  compact = false,
+}: {
+  formationId?: string;
+  inscriptionId?: string;
+  nombre?: number;
+  titre: string;
+  enCours?: boolean;
+  compact?: boolean;
+}) {
+  const [enCours, demarrer] = useTransition();
+  const pluriel = nombre > 1;
+
+  async function delivrer() {
+    const avertissement = formationEnCours ? " Attention : la formation n'est pas encore terminée." : "";
+    const ok = await confirmer({
+      titre: pluriel ? `Délivrer ${nombre} certificats ?` : "Délivrer le certificat ?",
+      message:
+        `« ${titre} » : le nom actuel du candidat sera imprimé et un code unique attribué. ` +
+        `Le certificat sera aussitôt trouvable par la recherche de l'accueil.${avertissement}`,
+      libelleConfirmer: "Délivrer",
+    });
+    if (!ok) return;
+    demarrer(async () => {
+      try {
+        const r = inscriptionId ? await delivrerInscription(inscriptionId) : await delivrerFormation(formationId!);
+        if (!r.ok) notifier.erreur("Rien n'a été délivré", r.erreur);
+        else if (r.nombre === 0) notifier.info("Rien à délivrer", "Ces inscriptions ont déjà leur certificat.");
+        else
+          notifier.succes(
+            r.nombre > 1 ? `${r.nombre} certificats délivrés` : "Certificat délivré",
+            "Ils sont maintenant trouvables depuis l'accueil.",
+          );
+      } catch {
+        notifier.erreur("Rien n'a été délivré", "Vérifiez la connexion et réessayez.");
+      }
+    });
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={delivrer}
+      disabled={enCours}
+      className={compact
+          ? "inline-flex items-center gap-1.5 rounded-full bg-black px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-primary hover:bg-black/85 disabled:opacity-50"
+          : styles.boutonPrincipal}
+    >
+      <Award size={compact ? 13 : 15} />
+      {enCours ? "Délivrance…" : pluriel ? `Délivrer (${nombre})` : "Délivrer le certificat"}
     </button>
   );
 }

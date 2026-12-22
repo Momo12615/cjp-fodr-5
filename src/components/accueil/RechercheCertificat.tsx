@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import type { ResultatRecherche } from "@/app/api/recherche/route";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { LONGUEUR_MIN } from "@/lib/recherche";
+import { LONGUEUR_MIN, ressembleATelephone } from "@/lib/recherche";
 
 import { signaler } from "./particules/signaux";
 
@@ -98,6 +98,7 @@ export function RechercheCertificat() {
         resultats?: ResultatRecherche[];
         plus?: boolean;
         tropCourt?: boolean;
+        telephoneInvalide?: boolean;
         telechargement?: boolean;
         erreur?: string;
       };
@@ -105,6 +106,11 @@ export function RechercheCertificat() {
         setEtat({ type: "erreur", message: corps.erreur ?? "La recherche a échoué. Réessayez." });
       } else if (corps.tropCourt) {
         setEtat({ type: "trop-court" });
+      } else if (corps.telephoneInvalide) {
+        setEtat({
+          type: "erreur",
+          message: "Ce numéro semble incomplet. Tapez-le en entier, par exemple 620 00 00 00 ou +224 620 00 00 00.",
+        });
       } else {
         setEtat({
           type: "resultats",
@@ -197,7 +203,7 @@ export function RechercheCertificat() {
             type="search"
             value={saisie}
             onChange={(e) => changer(e.target.value)}
-            placeholder="Nom et prénom, ou code CJP-26-…"
+            placeholder="Nom, téléphone ou code CJP-26-…"
             autoComplete="off"
             spellCheck={false}
             maxLength={120}
@@ -241,8 +247,17 @@ export function RechercheCertificat() {
         {etat.type === "erreur" && <p className="text-red-400">{etat.message}</p>}
         {etat.type === "resultats" && etat.resultats.length === 0 && (
           <p className="text-white/70">
-            Aucun certificat ne correspond à « {etat.requete} ». Vérifiez l&apos;orthographe ou essayez avec votre
-            seul nom de famille.
+            {ressembleATelephone(etat.requete) ? (
+              <>
+                Aucun certificat n&apos;est associé au numéro « {etat.requete} ». Essayez le numéro donné à
+                l&apos;inscription, ou votre nom.
+              </>
+            ) : (
+              <>
+                Aucun certificat ne correspond à « {etat.requete} ». Vérifiez l&apos;orthographe ou essayez avec votre
+                seul nom de famille.
+              </>
+            )}
           </p>
         )}
         {etat.type === "resultats" && etat.resultats.length > 0 && (
