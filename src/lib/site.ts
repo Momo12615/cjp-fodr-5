@@ -295,3 +295,34 @@ export const COMITE_VALEURS: { titre: string; texte: string; icone: "engagement"
   { titre: "Innovation", texte: "Créer, apprendre, progresser", icone: "innovation" },
   { titre: "Excellence", texte: "Viser l'excellence en tout", icone: "excellence" },
 ];
+
+/**
+ * « Nos champions » : membres du CJP distingués à l'ARPT Cyber Challenge 2026
+ * (finale nationale des 16 et 17 décembre 2026, organisée par l'ARPT avec SyliSec).
+ * RESULTAT_CHAMPIONS : à préciser (ex. « Vainqueurs ») une fois le classement officiel confirmé ;
+ * les affiches officielles indiquent « Finaliste ».
+ */
+export const CONCOURS_CHAMPIONS = {
+  nom: "ARPT Cyber Challenge 2026",
+  etape: "Finale nationale",
+  dates: "16 – 17 décembre 2026",
+  organisateur: "ARPT",
+  partenaire: "SyliSec",
+};
+export const RESULTAT_CHAMPIONS = "Finalistes";
+export const EQUIPES_CHAMPIONS: { equipe: string; membres: { nom: string; pseudo: string; photo: string }[] }[] = [
+  {
+    equipe: "SUDO224",
+    membres: [
+      { nom: "Martin Mapou Kourouma", pseudo: "R8", photo: "/finaliste/936088583_2169095580398044_7400682451875851528_n.jpeg" },
+      { nom: "Abdoulaye Dabo", pseudo: "ABD__224", photo: "/finaliste/939743823_1016310301092041_1294863293477932939_n.jpeg" },
+    ],
+  },
+  {
+    equipe: "SHERLOCK",
+    membres: [
+      { nom: "Joseph Mamy", pseudo: "GHOST", photo: "/finaliste/936121893_2144280516448057_5679254726106331215_n.jpeg" },
+      { nom: "Bakary Diakite", pseudo: "SHERLOCK", photo: "/finaliste/972103492_1169098895510717_2633621274548429102_n.jpeg" },
+    ],
+  },
+];
