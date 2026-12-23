@@ -7,6 +7,7 @@ import { HeroAccueil } from "@/components/accueil/HeroAccueil";
 import { LiensContact } from "@/components/accueil/LiensContact";
 import { SectionAPropos } from "@/components/accueil/SectionAPropos";
 import { SectionChampions } from "@/components/accueil/SectionChampions";
+import { SectionCoFondateurs } from "@/components/accueil/SectionCoFondateurs";
 import { SectionComite } from "@/components/accueil/SectionComite";
 import { SectionEvenement } from "@/components/accueil/SectionEvenement";
 import { SectionFaq } from "@/components/accueil/SectionFaq";
@@ -53,6 +54,9 @@ export default function Accueil() {
         <SectionChampions />
         <Suspense fallback={null}>
           <SectionGalerie />
+        </Suspense>
+        <Suspense fallback={null}>
+          <SectionCoFondateurs />
         </Suspense>
         <Suspense fallback={null}>
           <SectionComite />

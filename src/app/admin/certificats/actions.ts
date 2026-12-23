@@ -72,3 +72,19 @@ export async function delivrerInscription(inscriptionId: string): Promise<Result
     return { ok: false, erreur: "La délivrance a échoué. Vérifiez la connexion et réessayez." };
   }
 }
+
+/**
+ * Révoque un certificat (ou annule la révocation). Le certificat reste en base : la recherche ne
+ * le trouve plus, le téléchargement est refusé et la page de vérification affiche « révoqué ».
+ */
+export async function changerRevocation(code: string, revoquer: boolean): Promise<{ erreur?: string }> {
+  const admin = await exigerAdmin();
+  const c = await prisma.certificat.findUnique({ where: { code: String(code) }, select: { id: true, nomAffiche: true, revoque: true } });
+  if (!c) return { erreur: "Ce certificat n'existe plus." };
+  if (c.revoque !== revoquer) {
+    await prisma.certificat.update({ where: { id: c.id }, data: { revoque: revoquer } });
+    await journaliser(admin.id, revoquer ? "CERTIFICAT_REVOQUE" : "CERTIFICAT_RETABLI", c.id, { titre: `${c.nomAffiche} — ${code}` });
+  }
+  apresDelivrance();
+  return {};
+}

@@ -20,6 +20,7 @@ import {
   Send,
   ShieldAlert,
   ShieldCheck,
+  Sprout,
   Trash2,
   Unlock,
   UserPen,
@@ -34,6 +35,8 @@ import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+
+import { AnimationTableauDeBord } from "./AnimationTableauDeBord";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const instant = false;
@@ -60,6 +63,10 @@ const ACTIONS: Record<string, { texte: string; Icone: LucideIcon; ton: string }>
   MODELE_CERTIFICAT_CHOISI: { texte: "Modèle de certificat choisi", Icone: Award, ton: "bg-orange-50 text-orange-600" },
   TELECHARGEMENTS_OUVERTS: { texte: "Téléchargements ouverts", Icone: Unlock, ton: "bg-green-50 text-green-600" },
   CERTIFICATS_DELIVRES: { texte: "Certificats délivrés", Icone: Award, ton: "bg-green-50 text-green-600" },
+  CERTIFICAT_REVOQUE: { texte: "Certificat révoqué", Icone: Award, ton: "bg-red-50 text-red-600" },
+  CERTIFICAT_RETABLI: { texte: "Certificat rétabli", Icone: Award, ton: "bg-green-50 text-green-600" },
+  CANDIDAT_SUPPRIME_FORCE: { texte: "Candidat supprimé (forcé)", Icone: Trash2, ton: "bg-red-50 text-red-600" },
+  FORMATION_SUPPRIMEE_FORCE: { texte: "Formation supprimée (forcé)", Icone: Trash2, ton: "bg-red-50 text-red-600" },
   TELECHARGEMENTS_FERMES: { texte: "Téléchargements fermés", Icone: Lock, ton: "bg-slate-100 text-slate-500" },
   PARTENAIRE_AJOUTE: { texte: "Partenaire ajouté", Icone: Handshake, ton: "bg-green-50 text-green-600" },
   PARTENAIRE_MODIFIE: { texte: "Partenaire modifié", Icone: Handshake, ton: "bg-orange-50 text-orange-600" },
@@ -87,6 +94,11 @@ const ACTIONS: Record<string, { texte: string; Icone: LucideIcon; ton: string }>
   FORMATEUR_SUPPRIME: { texte: "Formateur supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
   FORMATEUR_AFFICHE: { texte: "Formateur affiché", Icone: Presentation, ton: "bg-green-50 text-green-600" },
   FORMATEUR_MASQUE: { texte: "Formateur masqué", Icone: Presentation, ton: "bg-slate-100 text-slate-500" },
+  COFONDATEUR_AJOUTE: { texte: "Co-fondateur ajouté", Icone: Sprout, ton: "bg-green-50 text-green-600" },
+  COFONDATEUR_MODIFIE: { texte: "Co-fondateur modifié", Icone: Sprout, ton: "bg-orange-50 text-orange-600" },
+  COFONDATEUR_SUPPRIME: { texte: "Co-fondateur supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },
+  COFONDATEUR_AFFICHE: { texte: "Co-fondateur affiché", Icone: Sprout, ton: "bg-green-50 text-green-600" },
+  COFONDATEUR_MASQUE: { texte: "Co-fondateur masqué", Icone: Sprout, ton: "bg-slate-100 text-slate-500" },
 };
 
 /** Libellé lisible de l'objet d'une action (titre de formation, nom de candidat…). */
@@ -195,28 +207,28 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
   const carte = "rounded-2xl border border-black/5 bg-white shadow-sm";
 
   return (
-    <div className="flex flex-col gap-6">
+    <AnimationTableauDeBord>
       {bienvenue && (
         <NotificationDepuisUrl titre={`Bienvenue, ${admin.nom}`} message="Votre compte est créé. Vous êtes connecté." parametres={["bienvenue"]} />
       )}
       {/* Bienvenue */}
-      <section className="relative overflow-hidden rounded-3xl bg-black px-6 py-7 text-white md:px-8">
+      <section className="td-bienvenue relative overflow-hidden rounded-3xl bg-black px-6 py-7 text-white md:px-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,152,0,0.35),transparent)]"
+          className="td-halo pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgba(255,152,0,0.35),transparent)]"
         />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">{aujourdhui}</p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">
+            <p className="td-date text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">{aujourdhui}</p>
+            <h2 className="td-salut mt-2 text-2xl font-extrabold tracking-tight md:text-3xl">
               Bonjour, <span className="font-light italic text-primary">{prenom}</span>
             </h2>
-            <p className="mt-1 text-sm text-white/50">Voici l&apos;état de la plateforme des certificats du CJP.</p>
+            <p className="td-sous-titre mt-1 text-sm text-white/50">Voici l&apos;état de la plateforme des certificats du CJP.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
               href="/admin/formations?nouvelle=1"
-              className="btn-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[12px] font-bold"
+              className="td-raccourci btn-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[12px] font-bold"
             >
               <Plus size={15} strokeWidth={3} /> Nouvelle formation
             </Link>
@@ -242,19 +254,19 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
           const contenu = (
             <>
               <div className="flex items-start justify-between">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-black text-primary">
+                <span className="td-kpi-icone flex h-11 w-11 items-center justify-center rounded-xl bg-black text-primary">
                   <k.Icone size={20} />
                 </span>
                 {k.lien && <ArrowUpRight size={18} className="text-black/20 transition-colors group-hover:text-primary" />}
               </div>
-              <p className="mt-5 text-[2.2rem] font-extrabold leading-none tracking-tight text-black tabular-nums">
+              <p data-valeur={k.valeur} className="td-chiffre mt-5 text-[2.2rem] font-extrabold leading-none tracking-tight text-black tabular-nums">
                 {nombre.format(k.valeur)}
               </p>
               <p className="mt-2 text-[13px] font-bold text-black/80">{k.libelle}</p>
               <p className="mt-0.5 text-[12px] text-black/45">{k.detail}</p>
             </>
           );
-          const classe = `group ${carte} p-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(255,152,0,0.12)]`;
+          const classe = `td-kpi group ${carte} p-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_40px_rgba(255,152,0,0.12)]`;
           return k.lien ? (
             <Link key={k.libelle} href={k.lien} className={classe}>
               {contenu}
@@ -269,7 +281,7 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Certificats par formation */}
-        <section className={`${carte} p-6 lg:col-span-2`}>
+        <section className={`td-bloc ${carte} p-6 lg:col-span-2`}>
           <h2 className="text-[15px] font-extrabold text-black">Certificats par formation</h2>
           <p className="mt-0.5 text-[12px] text-black/45">Les {classement.length} formations qui en comptent le plus</p>
           {classement.length === 0 ? (
@@ -278,8 +290,8 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
             </p>
           ) : (
             <ul className="mt-6 flex flex-col gap-3.5">
-              {classement.map((f, i) => (
-                <li key={f.id}>
+              {classement.map((f) => (
+                <li key={f.id} className="td-ligne">
                   <Link href={`/admin/formations?modifier=${f.id}`} className="group block">
                     <div className="flex items-baseline justify-between gap-4 text-[13px]">
                       <span className="truncate font-semibold text-black/75 group-hover:text-black">{f.titre}</span>
@@ -287,8 +299,8 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-black/[0.04]">
                       <div
-                        className="barre-admin h-full rounded-full bg-gradient-to-r from-primary to-[#ffb547]"
-                        style={{ width: `${(f.certificats / maxi) * 100}%`, animationDelay: `${i * 70}ms` }}
+                        className="td-barre h-full origin-left rounded-full bg-gradient-to-r from-primary to-[#ffb547]"
+                        style={{ width: `${(f.certificats / maxi) * 100}%` }}
                       />
                     </div>
                   </Link>
@@ -300,11 +312,11 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
 
         <div className="flex flex-col gap-6">
           {/* Par édition */}
-          <section className={`${carte} p-6`}>
+          <section className={`td-bloc ${carte} p-6`}>
             <h2 className="text-[15px] font-extrabold text-black">Par édition</h2>
             <ul className="mt-3 flex flex-col divide-y divide-black/5">
               {[...editions].map(([nom, e]) => (
-                <li key={nom} className="flex items-center justify-between py-3">
+                <li key={nom} className="td-ligne flex items-center justify-between py-3">
                   <span>
                     <span className="block text-sm font-extrabold text-black">{nom}</span>
                     <span className="text-[12px] text-black/45">
@@ -321,22 +333,22 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
           </section>
 
           {/* À suivre */}
-          <section className={`${carte} p-6`}>
+          <section className={`td-bloc ${carte} p-6`}>
             <h2 className="text-[15px] font-extrabold text-black">À suivre</h2>
             <ul className="mt-4 flex flex-col gap-3 text-sm">
-              <li className="flex items-center justify-between">
+              <li className="td-ligne flex items-center justify-between">
                 <span className="flex items-center gap-2 text-black/65">
                   <Users size={16} className="text-primary" /> Participants
                 </span>
                 <strong className="tabular-nums">{nombre.format(candidats)}</strong>
               </li>
-              <li className="flex items-center justify-between">
+              <li className="td-ligne flex items-center justify-between">
                 <span className="flex items-center gap-2 text-black/65">
                   <Unlock size={16} className="text-primary" /> Inscriptions ouvertes
                 </span>
                 <strong className="tabular-nums">{ouvertes}</strong>
               </li>
-              <li className="flex items-center justify-between">
+              <li className="td-ligne flex items-center justify-between">
                 <span className="flex items-center gap-2 text-black/65">
                   <CalendarDays size={16} className="text-primary" /> Inscriptions en attente
                 </span>
@@ -353,7 +365,7 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Formations récentes */}
-        <section className={`${carte} overflow-hidden lg:col-span-2`}>
+        <section className={`td-bloc ${carte} overflow-hidden lg:col-span-2`}>
           <div className="flex items-center justify-between gap-3 px-6 pb-4 pt-6">
             <div>
               <h2 className="text-[15px] font-extrabold text-black">Formations récentes</h2>
@@ -380,7 +392,7 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
                 </thead>
                 <tbody className="divide-y divide-black/5">
                   {lignes.slice(0, 6).map((f) => (
-                    <tr key={f.id} className="group hover:bg-primary/[0.03]">
+                    <tr key={f.id} className="td-ligne group hover:bg-primary/[0.03]">
                       <td className="max-w-[320px] px-6 py-3.5">
                         <Link
                           href={`/admin/formations?modifier=${f.id}`}
@@ -411,19 +423,20 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
         </section>
 
         {/* Activité récente */}
-        <section className={`${carte} p-6`}>
+        <section className={`td-bloc ${carte} p-6`}>
           <h2 className="text-[15px] font-extrabold text-black">Activité récente</h2>
           <p className="mt-0.5 text-[12px] text-black/45">Journal des actions de l&apos;administration</p>
           {journal.length === 0 ? (
             <p className="mt-6 text-sm text-black/40">Rien pour l&apos;instant.</p>
           ) : (
-            <ol className="relative mt-5 flex flex-col gap-4 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-black/5">
+            <ol className="relative mt-5 flex flex-col gap-4">
+              <li aria-hidden="true" role="presentation" className="td-fil absolute bottom-2 left-[15px] top-2 w-px origin-top bg-black/5" />
               {journal.map((j) => {
                 const a = ACTIONS[j.action] ?? { texte: j.action, Icone: Pencil, ton: "bg-slate-100 text-slate-500" };
                 const libelle = libelleCible(j.details) ?? (j.action === "CONNEXION_ECHEC" ? j.cible : null);
                 return (
-                  <li key={j.id} className="relative flex gap-3">
-                    <span className={`z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${a.ton}`}>
+                  <li key={j.id} className="td-evenement relative flex gap-3">
+                    <span className={`td-evenement-icone z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${a.ton}`}>
                       <a.Icone size={15} />
                     </span>
                     <span className="min-w-0 text-[13px] leading-snug">
@@ -440,6 +453,6 @@ export default async function TableauDeBord({ searchParams }: PageProps<"/admin"
           )}
         </section>
       </div>
-    </div>
+    </AnimationTableauDeBord>
   );
 }

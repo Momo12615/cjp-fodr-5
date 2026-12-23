@@ -17,6 +17,7 @@ import {
   Presentation,
   ScanLine,
   ShieldCheck,
+  Sprout,
   Users,
   UsersRound,
   X,
@@ -53,6 +54,7 @@ const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
       { libelle: "Certificats", chemin: "/admin/certificats", Icone: Award },
       { libelle: "Partenaires", chemin: "/admin/partenaires", Icone: Handshake },
       { libelle: "Comité", chemin: "/admin/comite", Icone: UsersRound },
+      { libelle: "Co-fondateurs", chemin: "/admin/cofondateurs", Icone: Sprout },
     ],
   },
   {

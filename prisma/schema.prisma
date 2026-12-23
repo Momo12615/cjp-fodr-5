@@ -335,3 +335,31 @@ model Formateur {
   @@index([visible, ordre])
   @@map("formateurs")
 }
+
+/// Co-fondateurs du club, affichés dans « Nos co-fondateurs » sur l'accueil (onglet Co-fondateurs).
+/// Photo facultative (initiales sinon), stockée dans Backblaze B2 (dossier cofondateurs/) et
+/// servie par /api/cofondateurs/[id]/photo.
+model CoFondateur {
+  id             String   @id @default(cuid())
+  nom            String
+  /// Rôle dans la fondation, ex. « Co-fondateur », « Premier président »
+  role           String
+  /// Ce qu'il fait aujourd'hui (facultatif), ex. « Ingénieur logiciel chez … »
+  parcours       String?
+  /// Courte présentation (facultative)
+  bio            String?
+  visible        Boolean  @default(true)
+  /// Ordre d'affichage (croissant)
+  ordre          Int      @default(0)
+  photoCle       String?
+  photoFichierId String?
+  photoType      String?
+  photoLargeur   Int?
+  photoHauteur   Int?
+  photoTaille    Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([visible, ordre])
+  @@map("cofondateurs")
+}

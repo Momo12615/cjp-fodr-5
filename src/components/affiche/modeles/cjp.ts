@@ -14,6 +14,7 @@ import {
   hauteurCartePartenaires,
   NOIR,
   ORANGE,
+  panelsEtContacts,
   pictoCalendrier,
   pictoLieu,
   piste,
@@ -167,13 +168,14 @@ function photo(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, ZONE: ZonePhot
   }
 }
 
-function jySerai(ctx: Ctx, r: RessourcesAffiche, ZONE: ZonePhoto, compact: boolean): number {
+function jySerai(ctx: Ctx, r: RessourcesAffiche, ZONE: ZonePhoto, compact: boolean, bandeau = "J'Y SERAI !"): number {
   const y = ZONE.y + ZONE.h + (compact ? 122 : 142);
-  police(ctx, r, 800, compact ? 96 : 116, -1);
+  const taille = tailleQuiTient((t) => (police(ctx, r, 800, t, -1), ctx.measureText(bandeau).width), 940, compact ? 96 : 116, 60);
+  police(ctx, r, 800, taille, -1);
   ctx.fillStyle = ORANGE;
-  texteCentre(ctx, "J'Y SERAI !", y);
+  texteCentre(ctx, bandeau, y);
   // Soulignement façon piste
-  const l = ctx.measureText("J'Y SERAI !").width;
+  const l = ctx.measureText(bandeau).width;
   ctx.strokeStyle = BLANC;
   ctx.lineWidth = 5;
   ctx.beginPath();
@@ -206,21 +208,24 @@ function identite(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, y0: number)
   }
   y += profession ? 30 : 18;
 
-  police(ctx, r, 800, 26, 5);
-  const role = d.role.toUpperCase();
-  const l = ctx.measureText(role).width + 64;
-  ctx.fillStyle = ORANGE;
-  chanfrein(ctx, (W - l) / 2, y, l, 54, 14);
-  ctx.fill();
-  ctx.fillStyle = NOIR;
-  texteCentre(ctx, role, y + 37);
-  y += 54;
+  // Rôle : pastille orange (aucune si le rôle est vide, ex. affiche d'un partenaire)
+  if (d.role.trim()) {
+    police(ctx, r, 800, 26, 5);
+    const role = d.role.toUpperCase();
+    const l = ctx.measureText(role).width + 64;
+    ctx.fillStyle = ORANGE;
+    chanfrein(ctx, (W - l) / 2, y, l, 54, 14);
+    ctx.fill();
+    ctx.fillStyle = NOIR;
+    texteCentre(ctx, role, y + 37);
+    y += 54;
+  }
 
   if (d.panel) {
     police(ctx, r, 400, 24);
     ctx.fillStyle = "rgba(255,255,255,0.62)";
     y += 8;
-    for (const ligne of couperLignes(`Panel : « ${d.panel} »`, (t) => ctx.measureText(t).width, 920, 2)) {
+    for (const ligne of couperLignes(`${d.libellePanel ?? "Panel"} : « ${d.panel} »`, (t) => ctx.measureText(t).width, 920, 2)) {
       y += 30;
       texteCentre(ctx, ligne, y);
     }
@@ -268,11 +273,16 @@ export function dessinerCjp(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche,
   entete(ctx, r);
   titre(ctx, r, e, compact);
   photo(ctx, r, d, zone);
-  const finTitre = jySerai(ctx, r, zone, compact);
-  const finIdentite = identite(ctx, r, d, finTitre + 18);
+  const finTitre = jySerai(ctx, r, zone, compact, d.bandeau);
+  const ecart = 22;
+  let finIdentite = identite(ctx, r, d, finTitre + 18);
+  // Panels et contacts (affiches des partenaires) : sous l'identité
+  const couleurs = { carte: "rgba(255,255,255,0.05)", bordure: "rgba(255,152,0,0.35)", titre: ORANGE, texte: BLANC, numero: ORANGE, chiffre: NOIR };
+  if (panelsEtContacts(ctx, r, d, finIdentite + ecart + 6, couleurs, false)) {
+    finIdentite = finIdentite + ecart + 6 + panelsEtContacts(ctx, r, d, finIdentite + ecart + 6, couleurs, true);
+  }
 
   const basContenu = H - 112;
-  const ecart = 22;
   const libre = basContenu - (finIdentite + ecart);
   const carte = hauteurCartePartenaires(n, 960, libre - HAUTEUR_INFOS - ecart - TITRE_PARTENAIRES);
   const bloc = HAUTEUR_INFOS + (n > 0 ? ecart + TITRE_PARTENAIRES + carte : 0);

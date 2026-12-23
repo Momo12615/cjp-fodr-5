@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GraduationCap, Pencil, Plus } from "lucide-react";
 
+import { BoutonSupprimerLigne } from "@/components/admin/BoutonSupprimerLigne";
 import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
@@ -11,7 +12,8 @@ import { versIso, type SaisieFormation } from "@/lib/formations";
 import { EVENEMENT } from "@/lib/site";
 
 import { ActionsFormation } from "./[id]/ActionsFormation";
-import { creerFormation, modifierFormation } from "./actions";
+import { creerFormation, modifierFormation, supprimerFormation, supprimerFormationForce } from "./actions";
+import { consequencesSuppression } from "./consequences";
 import { FenetreFormation } from "./FenetreFormation";
 import { FormulaireFormation } from "./FormulaireFormation";
 
@@ -47,7 +49,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
   const aModifier = un(p.modifier);
   const message = Object.keys(MESSAGES).find((k) => un(p[k]) === "1");
 
-  const [formations, edition, formateurs] = await Promise.all([
+  const [formations, edition, formateurs, certificatsEdition, certificatsParFormation] = await Promise.all([
     prisma.formation.findMany({
       orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
       select: {
@@ -70,7 +72,10 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
     nouvelle || aModifier
       ? prisma.formateur.findMany({ orderBy: [{ ordre: "asc" }, { createdAt: "asc" }], select: { id: true, nom: true, specialite: true } })
       : [],
+    aModifier ? prisma.certificat.count({ where: { inscription: { formationId: aModifier } } }) : 0,
+    prisma.inscription.groupBy({ by: ["formationId"], where: { certificat: { isNot: null } }, _count: { _all: true } }),
   ]);
+  const certificatsDe = new Map(certificatsParFormation.map((g) => [g.formationId, g._count._all]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -138,6 +143,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-right">
+                      <div className="flex items-center justify-end gap-1">
                       <Link
                         href={`/admin/formations?modifier=${f.id}`}
                         scroll={false}
@@ -146,6 +152,21 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
                       >
                         <Pencil size={14} /> Modifier
                       </Link>
+                      <BoutonSupprimerLigne
+                        nom={f.titre}
+                        messageSimple={`« ${f.titre} » sera supprimée définitivement.`}
+                        supprimer={supprimerFormation.bind(null, f.id)}
+                        forcee={
+                          f._count.inscriptions > 0
+                            ? {
+                                attendu: f.titre,
+                                consequences: consequencesSuppression(f.titre, f._count.inscriptions, certificatsDe.get(f.id) ?? 0),
+                                action: supprimerFormationForce.bind(null, f.id),
+                              }
+                            : undefined
+                        }
+                      />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -187,6 +208,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
               titre={edition.titre}
               ouvertes={edition.inscriptionsOuvertes}
               inscrits={edition._count.inscriptions}
+              certificats={certificatsEdition}
             />
           </div>
         </FenetreFormation>

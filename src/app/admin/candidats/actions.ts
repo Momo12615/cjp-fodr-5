@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { TAG_FORMATIONS } from "@/lib/accueil";
 import { exigerAdmin } from "@/lib/auth/dal";
+import { confirmationValide } from "@/lib/confirmation";
 import {
   lireSaisieCandidat,
   lireSaisieInscription,
@@ -162,4 +163,26 @@ export async function supprimerLien(id: string): Promise<void> {
   const l = await prisma.lienInscription.delete({ where: { id }, select: { libelle: true } });
   await journaliser(admin.id, "LIEN_SUPPRIME", id, { titre: l.libelle });
   revalidatePath("/admin/candidats");
+}
+
+/**
+ * Suppression forcée (tout admin, en retapant le nom ; journalisée) : le candidat, ses inscriptions et ses certificats.
+ * Les QR codes de ses PDF déjà téléchargés mèneront à « certificat introuvable ».
+ * Il faut retaper son nom. Sans transaction interactive : un lot de deux suppressions.
+ */
+export async function supprimerCandidatForce(id: string, confirmation: string): Promise<{ erreur: string } | void> {
+  const admin = await exigerAdmin();
+  const c = await prisma.candidat.findUnique({ where: { id }, select: { prenom: true, nom: true } });
+  if (!c) redirect("/admin/candidats");
+  const nom = nomComplet(c.prenom, c.nom);
+  if (!confirmationValide(confirmation, nom)) return { erreur: "Le nom saisi ne correspond pas : rien n'a été supprimé." };
+
+  const [certificats] = await prisma.$transaction([
+    prisma.certificat.deleteMany({ where: { inscription: { candidatId: id } } }),
+    prisma.candidat.delete({ where: { id } }), // inscriptions supprimées en cascade
+  ]);
+  await journaliser(admin.id, "CANDIDAT_SUPPRIME_FORCE", id, { nom, certificats: certificats.count });
+  updateTag(TAG_FORMATIONS);
+  revalidatePath("/admin", "layout");
+  redirect("/admin/candidats?supprime=1");
 }

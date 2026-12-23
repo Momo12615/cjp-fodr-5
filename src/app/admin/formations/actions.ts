@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { Prisma } from "@/generated/prisma/client";
 import { exigerAdmin } from "@/lib/auth/dal";
+import { confirmationValide } from "@/lib/confirmation";
 import { prisma } from "@/lib/db";
 import {
   creerSlug,
@@ -148,5 +149,31 @@ export async function supprimerFormation(id: string): Promise<{ erreur?: string 
   await journaliser(admin.id, "FORMATION_SUPPRIMEE", id, { titre: f.titre });
   revalidatePath("/admin", "layout");
   updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
+  redirect("/admin/formations?supprimee=1");
+}
+
+/**
+ * Suppression forcée (tout admin, en retapant le nom ; journalisée) : la formation, toutes ses inscriptions et tous ses
+ * certificats (les candidats restent). Il faut retaper son intitulé. Un seul lot, sans
+ * transaction interactive.
+ */
+export async function supprimerFormationForce(id: string, confirmation: string): Promise<{ erreur?: string }> {
+  const admin = await exigerAdmin();
+  const f = await prisma.formation.findUnique({ where: { id }, select: { titre: true } });
+  if (!f) redirect("/admin/formations");
+  if (!confirmationValide(confirmation, f.titre)) return { erreur: "L'intitulé saisi ne correspond pas : rien n'a été supprimé." };
+
+  const [certificats, inscriptions] = await prisma.$transaction([
+    prisma.certificat.deleteMany({ where: { inscription: { formationId: id } } }),
+    prisma.inscription.deleteMany({ where: { formationId: id } }),
+    prisma.formation.delete({ where: { id } }), // liens d'inscription supprimés en cascade
+  ]);
+  await journaliser(admin.id, "FORMATION_SUPPRIMEE_FORCE", id, {
+    titre: f.titre,
+    inscriptions: inscriptions.count,
+    certificats: certificats.count,
+  });
+  revalidatePath("/admin", "layout");
+  updateTag(TAG_FORMATIONS);
   redirect("/admin/formations?supprimee=1");
 }

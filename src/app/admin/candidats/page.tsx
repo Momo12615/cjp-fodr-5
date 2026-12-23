@@ -16,6 +16,7 @@ import { origineSite } from "@/lib/origine";
 import { DEPARTEMENTS, EVENEMENT } from "@/lib/site";
 import { formaterTelephone } from "@/lib/telephone";
 
+import { ActionsCandidat } from "./ActionsCandidat";
 import { FenetreInscription, FenetreLiens, type LienAffiche } from "./FenetresCandidats";
 
 export const metadata: Metadata = { title: "Candidats" };
@@ -280,7 +281,8 @@ export default async function ListeCandidats({ searchParams }: PageProps<"/admin
                   <th className="px-3 py-3 font-bold">Téléphone</th>
                   <th className="px-3 py-3 font-bold">Études</th>
                   <th className="px-3 py-3 font-bold">Formation</th>
-                  <th className="px-6 py-3 text-right font-bold">Certificats</th>
+                  <th className="px-3 py-3 text-right font-bold">Certificats</th>
+                  <th className="px-6 py-3 text-right font-bold">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/5">
@@ -334,8 +336,17 @@ export default async function ListeCandidats({ searchParams }: PageProps<"/admin
                           <span className="text-black/25">—</span>
                         )}
                       </td>
-                      <td className="px-6 py-3.5 text-right">
+                      <td className="px-3 py-3.5 text-right">
                         <span className={`${styles.pastille} ${certifs > 0 ? styles.pastilleSucces : styles.pastilleNeutre}`}>{certifs}</span>
+                      </td>
+                      <td className="px-6 py-2 text-right">
+                        {/* Toute trace de certificat (même révoqué) bloque la suppression simple */}
+                        <ActionsCandidat
+                          id={c.id}
+                          nom={nom}
+                          certificats={c.inscriptions.filter((i) => i.certificat).length}
+                          inscriptions={c.inscriptions.length}
+                        />
                       </td>
                     </tr>
                   );

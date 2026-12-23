@@ -13,7 +13,10 @@ import { prisma } from "@/lib/db";
 import { estEligible, formationEnCours } from "@/lib/regles-delivrance";
 import { formaterTelephone } from "@/lib/telephone";
 
-import { BoutonDelivrer } from "../../certificats/Commandes";
+import { SuppressionForcee } from "@/components/admin/SuppressionForcee";
+
+import { BoutonDelivrer, BoutonRevocation } from "../../certificats/Commandes";
+import { supprimerCandidatForce } from "../actions";
 import { FenetreCandidat, SuppressionCandidat } from "./FicheCandidat";
 
 export const metadata: Metadata = { title: "Fiche candidat" };
@@ -222,6 +225,7 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
                           <span className="inline-flex items-center gap-1" title="Vérifications">
                             <ShieldCheck size={13} /> {cert.verifications}
                           </span>
+                          <BoutonRevocation code={cert.code} nom={cert.nomAffiche} revoque={cert.revoque} />
                           <a
                             href={`/verifier/${cert.code}`}
                             target="_blank"
@@ -268,7 +272,21 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
           </section>
           <section className="rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
             <h2 className="mb-4 text-[15px] font-extrabold text-black">Zone sensible</h2>
+            <div className="flex flex-col gap-4">
             <SuppressionCandidat id={c.id} nom={nom} certificats={certificats} />
+            {certificats > 0 && (
+              <SuppressionForcee
+                libelle="Suppression forcée"
+                attendu={nom}
+                consequences={[
+                  `${nom}, ses ${c.inscriptions.length} inscription${c.inscriptions.length > 1 ? "s" : ""} et ses ${certificats} certificat${certificats > 1 ? "s" : ""} seront effacés.`,
+                  "Les QR codes des PDF déjà téléchargés afficheront « Certificat introuvable ».",
+                  "Pour un certificat délivré par erreur, préférez « Révoquer » (réversible).",
+                ]}
+                action={supprimerCandidatForce.bind(null, c.id)}
+              />
+            )}
+            </div>
           </section>
         </div>
       </div>

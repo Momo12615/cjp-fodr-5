@@ -2,19 +2,22 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import QRCode from "qrcode";
 import Link from "next/link";
-import { ExternalLink, ImagePlus, Link2, Presentation } from "lucide-react";
+import { ExternalLink, Handshake, ImagePlus, Link2, PartyPopper, Presentation } from "lucide-react";
 
 import { EditeurAffiche } from "@/components/affiche/EditeurAffiche";
+import { EditeurAfficheBienvenue } from "@/components/affiche/bienvenue/EditeurAfficheBienvenue";
 import { EditeurAfficheFormateur, type AffectationAffiche } from "@/components/affiche/formateur/EditeurAfficheFormateur";
+import { EditeurAffichePartenaire, type PartenaireAffiche } from "@/components/affiche/partenaire/EditeurAffichePartenaire";
 import { datesAffiche, estModeleAffiche, evenementAffiche, messageAffiche, MODELES_AFFICHE, ROLES_AFFICHE } from "@/lib/affiche";
 import { isoJour } from "@/lib/afficheFormateur";
+import { joursEvenement, titreEdition } from "@/lib/affichePartenaire";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { urlPhotoFormateur } from "@/lib/formateurs";
 import { etatLien } from "@/lib/liens";
 import { origineSite } from "@/lib/origine";
-import { partenairesPublics } from "@/lib/partenaires";
+import { partenairesPublics, urlLogo } from "@/lib/partenaires";
 import { EVENEMENT } from "@/lib/site";
 
 import { CarteLienFlasher, FormulaireLienFlasher, type LienFlasherAdmin } from "./Composants";
@@ -86,16 +89,27 @@ async function chargerAffectations(): Promise<AffectationAffiche[]> {
   });
 }
 
+/** Tous les partenaires (même masqués sur l'accueil) : une affiche « Partenaire » possible pour chacun. */
+async function chargerPartenaires(): Promise<PartenaireAffiche[]> {
+  const liste = await prisma.partenaire.findMany({
+    orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
+    select: { id: true, nom: true, visible: true, updatedAt: true },
+  });
+  return liste.map((p) => ({ id: p.id, nom: p.nom, visible: p.visible, logo: urlLogo(p) }));
+}
+
 const VUES = {
   liens: { libelle: "Liens « J'y serai ! »", Icone: Link2 },
   formateurs: { libelle: "Affiches des formateurs", Icone: Presentation },
+  partenaires: { libelle: "Affiches des partenaires", Icone: Handshake },
+  bienvenue: { libelle: "Affiche de bienvenue", Icone: PartyPopper },
   creer: { libelle: "Créer une affiche", Icone: ImagePlus },
 } as const;
 type Vue = keyof typeof VUES;
 
 function lireVue(v: string | string[] | undefined): Vue {
   const x = Array.isArray(v) ? v[0] : v;
-  return x === "formateurs" || x === "creer" ? x : "liens";
+  return x === "formateurs" || x === "partenaires" || x === "bienvenue" || x === "creer" ? x : "liens";
 }
 
 export default async function PageFlasher({ searchParams }: PageProps<"/admin/flasher">) {
@@ -104,10 +118,11 @@ export default async function PageFlasher({ searchParams }: PageProps<"/admin/fl
   const vue = lireVue(p.vue);
   const [origine, maintenant] = await Promise.all([origineSite(), heureRequete()]);
   // Seules les données de l'onglet ouvert sont chargées (le nombre d'affectations sert au compteur).
-  const [liens, partenaires, affectations] = await Promise.all([
+  const [liens, partenaires, affectations, tousPartenaires] = await Promise.all([
     vue === "liens" ? chargerLiens(origine, maintenant) : Promise.resolve([] as LienFlasherAdmin[]),
-    vue === "liens" ? Promise.resolve([]) : partenairesPublics(),
+    vue === "formateurs" || vue === "creer" ? partenairesPublics() : Promise.resolve([]),
     chargerAffectations(),
+    vue === "partenaires" ? chargerPartenaires() : Promise.resolve([] as PartenaireAffiche[]),
   ]);
   const logos = partenaires.map((x) => ({ nom: x.nom, logo: x.logo, largeur: x.largeur, hauteur: x.hauteur }));
   const urlGenerale = `${origine}/affiche`;
@@ -197,6 +212,49 @@ export default async function PageFlasher({ searchParams }: PageProps<"/admin/fl
           ) : (
             <EditeurAfficheFormateur affectations={affectations} partenaires={logos} evenement={evenementAffiche()} />
           )}
+        </section>
+      )}
+
+      {vue === "partenaires" && (
+        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm md:p-7">
+          <p className="mb-5 max-w-3xl text-sm text-black/55">
+            Affiche « Partenaire » du {EVENEMENT.code}, en publication ou en story, avec le logo du partenaire choisi. Les
+            textes sont préremplis d&apos;après l&apos;édition et restent modifiables ; rien n&apos;est enregistré. Pour un
+            bon rendu, le logo doit être net, idéalement en PNG à fond transparent.
+          </p>
+          {tousPartenaires.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-black/45">
+              Aucun partenaire pour l&apos;instant. Ajoutez-les avec leur logo dans l&apos;onglet{" "}
+              <Link href="/admin/partenaires" className="font-bold text-primary hover:underline">
+                Partenaires
+              </Link>
+              .
+            </p>
+          ) : (
+            <EditeurAffichePartenaire
+              partenaires={tousPartenaires}
+              evenement={evenementAffiche()}
+              edition={titreEdition(EVENEMENT.edition, EVENEMENT.debut)}
+              jours={joursEvenement(EVENEMENT.debut, EVENEMENT.fin)}
+              panels={EVENEMENT.panels}
+            />
+          )}
+        </section>
+      )}
+
+      {vue === "bienvenue" && (
+        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm md:p-7">
+          <p className="mb-5 max-w-3xl text-sm text-black/55">
+            Affiche « Bienvenue » du {EVENEMENT.code} : publication ou story comme celle du FODR-4, ou modèles « J&apos;y
+            serai ! » FODR-5 Nature et Charte CJP. Les textes sont
+            préremplis d&apos;après l&apos;édition et restent modifiables ; rien n&apos;est enregistré.
+          </p>
+          <EditeurAfficheBienvenue
+            evenement={evenementAffiche()}
+            edition={titreEdition(EVENEMENT.edition, EVENEMENT.debut)}
+            jours={joursEvenement(EVENEMENT.debut, EVENEMENT.fin)}
+            panels={EVENEMENT.panels}
+          />
         </section>
       )}
 

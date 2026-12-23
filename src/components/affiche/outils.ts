@@ -3,7 +3,9 @@
  * dans le navigateur) : types, chargement des images et de la police, formes du décor,
  * photo, partenaires.
  */
-import { AFFICHE, estCompact, grillePartenaires, placerPhoto, type Recadrage, type ZonePhoto } from "@/lib/affiche";
+import { AFFICHE, couperLignes, estCompact, grillePartenaires, placerPhoto, type Recadrage, type ZonePhoto } from "@/lib/affiche";
+
+import { preparerLogo } from "./partenaire/preparerLogo";
 
 export const W = AFFICHE.largeur;
 export const H = AFFICHE.hauteur;
@@ -43,12 +45,17 @@ export type EvenementAffiche = {
 export type DonneesAffiche = {
   nom: string;
   profession: string;
+  /** Rôle imprimé dans la pastille ; vide : pas de pastille (affiches des partenaires) */
   role: string;
   panel?: string;
   /** Libellé devant `panel` (défaut « Panel ») ; « Formation » sur les affiches des formateurs. */
   libellePanel?: string;
   /** Texte du bandeau (défaut « J'Y SERAI ! ») ; « FORMATION » sur les affiches des formateurs. */
   bandeau?: string;
+  /** Liste des panels de l'édition, sous l'identité (affiches des partenaires) */
+  panels?: readonly string[];
+  /** Contacts imprimés sous les panels (affiches des partenaires) */
+  contacts?: { email: string; telephone: string };
   photo: (ImageAffiche & Recadrage) | null;
 };
 
@@ -79,8 +86,9 @@ export async function chargerRessourcesAffiche(
     Promise.all(
       partenaires.map(async (p) => {
         try {
-          const image = await chargerImage(p.logo);
-          return { image, nom: p.nom, largeur: p.largeur || image.naturalWidth || 300, hauteur: p.hauteur || image.naturalHeight || 200 };
+          // Bandes unies autour du logo rognées (miniatures de vidéo, marges) : voir preparerLogo
+          const logo = preparerLogo(await chargerImage(p.logo));
+          return { image: logo.image, nom: p.nom, largeur: logo.largeur || p.largeur || 300, hauteur: logo.hauteur || p.hauteur || 200 };
         } catch {
           return null;
         }
@@ -258,6 +266,41 @@ export function pictoLieu(ctx: Ctx, x: number, y: number, couleur = ORANGE, trou
   ctx.restore();
 }
 
+export function pictoEnveloppe(ctx: Ctx, x: number, y: number, s: number, trou = BLANC) {
+  ctx.save();
+  ctx.fillStyle = ORANGE;
+  rectArrondi(ctx, x, y + s * 0.15, s, s * 0.72, s * 0.1);
+  ctx.fill();
+  ctx.strokeStyle = trou;
+  ctx.lineWidth = s * 0.08;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(x + s * 0.12, y + s * 0.3);
+  ctx.lineTo(x + s / 2, y + s * 0.58);
+  ctx.lineTo(x + s * 0.88, y + s * 0.3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function pictoTelephone(ctx: Ctx, x: number, y: number, s: number) {
+  ctx.save();
+  ctx.translate(x + s / 2, y + s / 2);
+  ctx.rotate((-35 * Math.PI) / 180);
+  ctx.fillStyle = ORANGE;
+  // Combiné : deux écouteurs reliés par une poignée courbe
+  ctx.lineWidth = s * 0.2;
+  ctx.strokeStyle = ORANGE;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(0, -s * 0.05, s * 0.36, Math.PI * 0.62, Math.PI * 1.38);
+  ctx.stroke();
+  rectArrondi(ctx, -s * 0.46, -s * 0.48, s * 0.3, s * 0.22, s * 0.06);
+  ctx.fill();
+  rectArrondi(ctx, -s * 0.46, s * 0.16, s * 0.3, s * 0.22, s * 0.06);
+  ctx.fill();
+  ctx.restore();
+}
+
 /* ---------- Photo ---------- */
 
 /**
@@ -360,4 +403,84 @@ export function blocPartenaires(
     const marge = c.l * (estCompact(n) ? 0.05 : 0.08);
     dessinerImage(ctx, p, c.x + marge, c.y + marge, c.l - marge * 2, c.h - marge * 2);
   });
+}
+
+/* ---------- Panels et contacts (affiches des partenaires) ---------- */
+
+export type CouleursBloc = { carte: string; bordure: string; titre: string; texte: string; numero: string; chiffre: string };
+
+/**
+ * Carte « PANELS » (liste numérotée) puis ligne des contacts, centrées sur la largeur de l'affiche.
+ * Avec `dessiner` à false, ne fait que mesurer : renvoie la hauteur occupée (0 si rien à afficher).
+ */
+export function panelsEtContacts(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, y: number, c: CouleursBloc, dessiner: boolean): number {
+  const panels = (d.panels ?? []).filter((p) => p.trim());
+  const liste = [
+    d.contacts?.email.trim() ? { type: "email", texte: d.contacts.email.trim() } : null,
+    d.contacts?.telephone.trim() ? { type: "telephone", texte: d.contacts.telephone.trim() } : null,
+  ].filter((x) => x !== null);
+  if (panels.length === 0 && liste.length === 0) return 0;
+
+  const x0 = 60;
+  const largeur = W - 120;
+  let bas = y;
+
+  if (panels.length) {
+    police(ctx, r, 600, 25);
+    const lignes = panels.map((p) => couperLignes(p, (t) => ctx.measureText(t).width, largeur - 120, 2));
+    const pas = 31;
+    const hauteur = 64 + lignes.reduce((s, l) => s + l.length * pas, 0) + (panels.length - 1) * 14 + 22;
+    if (dessiner) {
+      ctx.fillStyle = c.carte;
+      rectArrondi(ctx, x0, y, largeur, hauteur, 24);
+      ctx.fill();
+      ctx.strokeStyle = c.bordure;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = c.titre;
+      police(ctx, r, 800, 22, 8);
+      texteCentre(ctx, "PANELS", y + 44);
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      let yl = y + 64;
+      lignes.forEach((l, i) => {
+        // Pastille numérotée, puis le titre du panel (2 lignes au plus)
+        ctx.fillStyle = c.numero;
+        ctx.beginPath();
+        ctx.arc(x0 + 46, yl + 14, 17, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = c.chiffre;
+        police(ctx, r, 800, 20);
+        texteCentre(ctx, String(i + 1), yl + 21, x0 + 46);
+        ctx.fillStyle = c.texte;
+        police(ctx, r, 600, 25);
+        ctx.textAlign = "left";
+        l.forEach((t, k) => ctx.fillText(t, x0 + 82, yl + 23 + k * pas, largeur - 120));
+        yl += l.length * pas + 14;
+      });
+    }
+    bas = y + hauteur;
+  }
+
+  if (liste.length) {
+    const yc = bas + (panels.length ? 22 : 0);
+    if (dessiner) {
+      police(ctx, r, 600, 27);
+      const s = 34;
+      const morceaux = liste.map((m) => ({ ...m, l: s + 14 + ctx.measureText(m.texte).width }));
+      const ecart = 48;
+      const total = morceaux.reduce((t, m) => t + m.l, 0) + ecart * (morceaux.length - 1);
+      let x = (W - Math.min(total, largeur)) / 2;
+      for (const m of morceaux) {
+        if (m.type === "email") pictoEnveloppe(ctx, x, yc + 4, s, c.chiffre);
+        else pictoTelephone(ctx, x, yc + 4, s);
+        ctx.fillStyle = c.texte;
+        police(ctx, r, 600, 27);
+        ctx.textAlign = "left";
+        ctx.fillText(m.texte, x + s + 14, yc + 31, largeur);
+        x += m.l + ecart;
+      }
+    }
+    bas = yc + 42;
+  }
+  return bas - y;
 }

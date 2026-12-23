@@ -6,12 +6,12 @@
  * photo ; partenaires et site en bas. Dessinée dans le navigateur.
  */
 import { AFFICHE_FORMATEUR } from "@/lib/afficheFormateur";
-import { couperLignes, grillePartenaires, tailleQuiTient } from "@/lib/affiche";
+import { couperLignes, grillePartenaires } from "@/lib/affiche";
 import { initiales } from "@/lib/regles-formateurs";
 
+import { centreQuiTient, fondFacettes, hexagone } from "../decorClair";
 import {
   dessinerImage,
-  hasard,
   ORANGE,
   pictoCalendrier,
   pictoLieu,
@@ -39,54 +39,6 @@ export type DonneesAfficheFormateur = {
   /** -1 (haut de la photo) … 1 (bas) */
   hauteurPhoto: number;
 };
-
-/* ---------- Décor ---------- */
-
-function fond(ctx: Ctx) {
-  const degrade = ctx.createLinearGradient(0, 0, W, H);
-  degrade.addColorStop(0, "#fbfbfb");
-  degrade.addColorStop(1, "#ececec");
-  ctx.fillStyle = degrade;
-  ctx.fillRect(0, 0, W, H);
-
-  // Facettes claires (comme le fond « low poly » de l'affiche d'origine), identiques à chaque rendu
-  const alea = hasard(1605);
-  for (let i = 0; i < 36; i++) {
-    const x = alea() * W;
-    const y = alea() * H;
-    const t = 140 + alea() * 260;
-    ctx.fillStyle = alea() > 0.5 ? `rgba(255,255,255,${0.35 + alea() * 0.4})` : `rgba(0,0,0,${0.015 + alea() * 0.03})`;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + t * (alea() - 0.2), y + t * (0.4 + alea() * 0.6));
-    ctx.lineTo(x - t * (0.3 + alea() * 0.6), y + t * (alea() - 0.3));
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
-function hexagone(ctx: Ctx, cx: number, cy: number, r: number, couleur: string) {
-  ctx.fillStyle = couleur;
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const a = (Math.PI / 3) * i;
-    const x = cx + r * Math.cos(a);
-    const y = cy + r * Math.sin(a);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
-
-/** Texte centré sur une largeur donnée, réduit pour tenir. */
-function centreQuiTient(ctx: Ctx, r: RessourcesAffiche, texte: string, x: number, y: number, largeur: number, graisse: number, max: number, min: number, espacement = 0) {
-  const taille = tailleQuiTient((t) => (police(ctx, r, graisse, t, espacement), ctx.measureText(texte).width), largeur, max, min);
-  police(ctx, r, graisse, taille, espacement);
-  ctx.textAlign = "center";
-  ctx.fillText(texte, x, y, largeur);
-  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-}
 
 /* ---------- Blocs ---------- */
 
@@ -262,7 +214,7 @@ export function dessinerAfficheFormateur(ctx: Ctx, r: RessourcesAffiche, e: Even
   ctx.save();
   ctx.textBaseline = "alphabetic";
   ctx.imageSmoothingQuality = "high";
-  fond(ctx);
+  fondFacettes(ctx, W, H);
   // Hexagones orange : grand à droite (coupé par le bord), petits en contrepoint
   hexagone(ctx, W + 10, 300, 150, ORANGE);
   hexagone(ctx, W - 118, 176, 26, "rgba(255,152,0,0.35)");

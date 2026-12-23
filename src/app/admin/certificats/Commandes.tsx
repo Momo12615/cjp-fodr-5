@@ -1,12 +1,12 @@
 "use client";
 
 import { useOptimistic, useTransition } from "react";
-import { Award, Check, Download, Lock } from "lucide-react";
+import { Award, Ban, Check, Download, Lock, RotateCcw } from "lucide-react";
 
 import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 
-import { basculerTelechargements, choisirModele, delivrerFormation, delivrerInscription } from "./actions";
+import { basculerTelechargements, changerRevocation, choisirModele, delivrerFormation, delivrerInscription } from "./actions";
 
 /** Interrupteur : téléchargement des certificats ouvert ou fermé sur l'accueil. */
 export function InterrupteurTelechargements({ ouverts }: { ouverts: boolean }) {
@@ -166,6 +166,51 @@ export function BoutonDelivrer({
     >
       <Award size={compact ? 13 : 15} />
       {enCours ? "Délivrance…" : pluriel ? `Délivrer (${nombre})` : "Délivrer le certificat"}
+    </button>
+  );
+}
+
+/** Révoquer un certificat (ou le rétablir) depuis la fiche candidat. */
+export function BoutonRevocation({ code, nom, revoque }: { code: string; nom: string; revoque: boolean }) {
+  const [enCours, demarrer] = useTransition();
+
+  async function basculer() {
+    const ok = await confirmer(
+      revoque
+        ? {
+            titre: "Rétablir ce certificat ?",
+            message: `Le certificat ${code} de ${nom} redevient trouvable, téléchargeable et valide à la vérification.`,
+            libelleConfirmer: "Rétablir",
+          }
+        : {
+            titre: "Révoquer ce certificat ?",
+            message: `Le certificat ${code} de ${nom} ne sera plus trouvable ni téléchargeable, et son QR code affichera « Certificat révoqué ». Vous pourrez le rétablir.`,
+            libelleConfirmer: "Révoquer",
+            danger: true,
+          },
+    );
+    if (!ok) return;
+    demarrer(async () => {
+      try {
+        const r = await changerRevocation(code, !revoque);
+        if (r.erreur) notifier.erreur("Rien n'a changé", r.erreur);
+        else if (revoque) notifier.succes("Certificat rétabli", code);
+        else notifier.info("Certificat révoqué", code);
+      } catch {
+        notifier.erreur("L'opération a échoué", "Vérifiez la connexion et réessayez.");
+      }
+    });
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={basculer}
+      disabled={enCours}
+      className={`inline-flex items-center gap-1 text-[12px] font-bold hover:underline disabled:opacity-50 ${revoque ? "text-green-700" : "text-red-600"}`}
+    >
+      {revoque ? <RotateCcw size={12} /> : <Ban size={12} />}
+      {enCours ? "…" : revoque ? "Rétablir" : "Révoquer"}
     </button>
   );
 }

@@ -4,20 +4,24 @@ import { useTransition } from "react";
 import { Lock, LockOpen, Trash } from "lucide-react";
 
 import { confirmer, notifier } from "@/components/ui/Notifications";
+import { SuppressionForcee } from "@/components/admin/SuppressionForcee";
 import { styles } from "@/components/ui/styles";
 
-import { basculerInscriptions, supprimerFormation } from "../actions";
+import { consequencesSuppression } from "../consequences";
+import { basculerInscriptions, supprimerFormation, supprimerFormationForce } from "../actions";
 
 export function ActionsFormation({
   id,
   titre,
   ouvertes,
   inscrits,
+  certificats,
 }: {
   id: string;
   titre: string;
   ouvertes: boolean;
   inscrits: number;
+  certificats: number;
 }) {
   const [enCours, demarrer] = useTransition();
 
@@ -74,8 +78,18 @@ export function ActionsFormation({
 
       {inscrits > 0 && (
         <p className="text-xs font-semibold text-slate-400">
-          Une formation qui a des inscrits ne peut pas être supprimée : fermez plutôt les inscriptions.
+          Une formation qui a des inscrits ne se supprime qu&apos;en suppression forcée (il faut retaper son intitulé). Pour
+          seulement arrêter les inscriptions, fermez-les.
         </p>
+      )}
+
+      {inscrits > 0 && (
+        <SuppressionForcee
+          libelle="Suppression forcée"
+          attendu={titre}
+          consequences={consequencesSuppression(titre, inscrits, certificats)}
+          action={supprimerFormationForce.bind(null, id)}
+        />
       )}
     </section>
   );

@@ -49,6 +49,12 @@ export const EVENEMENT = {
   lieu: "Université de Labé",
 };
 
+/** Contacts imprimés par défaut sur les affiches des partenaires (modifiables dans l'éditeur). */
+export const CONTACTS_AFFICHE = {
+  email: "tibousow@gmail.com",
+  telephone: "+224 622 29 43 67",
+};
+
 /**
  * Départements proposés dans les formulaires d'inscription. Liste de départ d'après les
  * licences des trois facultés de l'Université de Labé (Sciences et Techniques ; Lettres et

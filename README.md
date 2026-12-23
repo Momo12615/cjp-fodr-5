@@ -64,6 +64,10 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   comme celle du comité : réduite dans le navigateur, revérifiée, stockée dans Backblaze B2 (dossier
   `formateurs/`) et servie par `/api/formateurs/[id]/photo`.
   Une formation peut avoir plusieurs formateurs (cases à cocher dans le formulaire de la formation).
+- **Co-fondateurs** : nom, rôle, « Aujourd'hui » (ce qu'ils font maintenant), courte présentation et
+  photo facultatifs, ordre, masquage. Affichés dans « Nos co-fondateurs » sur l'accueil, juste avant
+  le comité (section masquée tant qu'aucun n'est visible ; cache `cofondateurs-publics`). Photos dans
+  Backblaze B2 (dossier `cofondateurs/`), servies par `/api/cofondateurs/[id]/photo`.
   Le champ facultatif « Fonction » (ex. « Co-fondatrice Fata.School ») est imprimé sur leur affiche.
 - **Candidats** : liste filtrable (recherche, formation, sexe, licence, département), export CSV,
   fiche modifiable, inscription par un administrateur (même à une formation fermée au public).
@@ -163,6 +167,32 @@ forum, dates et lieu de la formation, « Labé · Guinée », partenaires, site)
 
 Textes modifiables et photo recadrable (zoom, haut ↔ bas) avant le téléchargement ; dessinée dans le
 navigateur (`src/components/affiche/formateur/`), rien n'est enregistré.
+
+### Affiches des partenaires
+
+Dans **Flasher → Affiches des partenaires** : une affiche « Partenaire » (PNG) pour chaque partenaire (même
+masqué sur l'accueil), d'après l'affiche partenaire du FODR-4, avec les informations de l'édition en cours
+(`EVENEMENT` dans `src/lib/site.ts`) : nom du forum, « 5ème ÉDITION 2027 », thème, un jour par date, lieu,
+activités (Panels, Formations, Hackathon, Présentation de projets), filigrane « #FODR-5 ». Le logo vient de
+l'onglet Partenaires. Titre (« Partenaire », « Sponsor officiel »…), jours, lieu et contacts (e-mail,
+téléphone, préremplis par `CONTACTS_AFFICHE` dans `src/lib/site.ts` ; vidés, l'adresse du site) sont
+modifiables. Quatre modèles : **Publication** (1200 × 1012), **Story claire**
+(1080 × 1920), et les deux modèles « J'y serai ! » **FODR-5 Nature** et **Charte CJP** (1080 × 1920), où
+le logo prend la place de la photo, le titre s'affiche dans le bandeau, puis sous le nom les activités,
+une carte « Panels » (les panels de `EVENEMENT.panels`) et la ligne des contacts (masquée si vidée). Dessinée dans le navigateur (`src/components/affiche/partenaire/`), rien n'est
+enregistré.
+
+Le logo est préparé avant le dessin (`src/lib/analyseLogo.ts`) : les bandes unies autour (noires de
+miniature vidéo, marges blanches, transparentes) sont rognées, et un logo à fond transparent se pose
+directement sur l'affiche ; les autres restent sur une carte blanche. Le même rognage s'applique aux logos
+de la grille « Nos partenaires » des affiches « J'y serai ! ».
+
+**Affiche de bienvenue** (Flasher → Affiche de bienvenue) : d'après l'affiche « Bienvenue » du FODR-4,
+même décor et mêmes blocs que l'affiche partenaire claire (`dessinerAffichePartenaire` avec `mot`), le mot
+d'accueil en grand à la place du titre et du logo, en publication (1200 × 1012) ou story (1080 × 1920). Deux
+modèles « J'y serai ! » en plus, FODR-5 Nature et Charte CJP : logo du CJP dans la zone photo, mot d'accueil
+dans le bandeau, ligne d'accueil (« À tous les participants »), activités, panels et contacts. Mot, ligne
+d'accueil, jours, lieu et contacts modifiables (`src/components/affiche/bienvenue/`).
 ## Charte graphique
 
 Reprise du site officiel du CJP (`cjp-front`) :

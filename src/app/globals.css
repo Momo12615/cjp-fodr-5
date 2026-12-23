@@ -141,20 +141,18 @@ button {
   border-right: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.barre-admin {
-  transform-origin: left center;
-  animation: barre-admin 1s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes barre-admin {
-  from {
-    transform: scaleX(0);
+/* Tableau de bord : masqué jusqu'à la mise en place de son animation (AnimationTableauDeBord),
+   pour éviter un flash du contenu final ; affiché quoi qu'il arrive après 2,5 s. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-anime="attente"] {
+    visibility: hidden;
+    animation: secours-anime 0s linear 2.5s forwards;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .barre-admin {
-    animation: none;
+@keyframes secours-anime {
+  to {
+    visibility: visible;
   }
 }
 

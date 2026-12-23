@@ -15,6 +15,7 @@ import {
   hauteurCartePartenaires,
   ORANGE,
   pictoCalendrier,
+  panelsEtContacts,
   pictoLieu,
   piste,
   police,
@@ -176,8 +177,8 @@ function jySerai(ctx: Ctx, r: RessourcesAffiche, cercle: Cercle, compact: boolea
   ctx.translate(W / 2, y);
   ctx.rotate((-4 * Math.PI) / 180);
   ctx.scale(k, k);
-  police(ctx, r, 800, 92, 1);
   const texte = bandeau;
+  police(ctx, r, 800, tailleQuiTient((t) => (police(ctx, r, 800, t, 1), ctx.measureText(texte).width), 860, 92, 56), 1);
   const l = ctx.measureText(texte).width + 100;
   ctx.shadowColor = "rgba(0,0,0,0.35)";
   ctx.shadowBlur = 24;
@@ -212,17 +213,19 @@ function identite(ctx: Ctx, r: RessourcesAffiche, d: DonneesAffiche, y0: number,
   }
   y += profession ? 34 : 22;
 
-  // Rôle : pastille orange
-  police(ctx, r, 800, 26, 5);
-  const role = d.role.toUpperCase();
-  const l = ctx.measureText(role).width + 64;
-  ctx.strokeStyle = ORANGE;
-  ctx.lineWidth = 3;
-  rectArrondi(ctx, (W - l) / 2, y, l, 56, 28);
-  ctx.stroke();
-  ctx.fillStyle = ORANGE;
-  texteCentre(ctx, role, y + 38);
-  y += 56;
+  // Rôle : pastille orange (aucune si le rôle est vide, ex. affiche d'un partenaire)
+  if (d.role.trim()) {
+    police(ctx, r, 800, 26, 5);
+    const role = d.role.toUpperCase();
+    const l = ctx.measureText(role).width + 64;
+    ctx.strokeStyle = ORANGE;
+    ctx.lineWidth = 3;
+    rectArrondi(ctx, (W - l) / 2, y, l, 56, 28);
+    ctx.stroke();
+    ctx.fillStyle = ORANGE;
+    texteCentre(ctx, role, y + 38);
+    y += 56;
+  }
 
   if (d.panel) {
     police(ctx, r, 400, 24);
@@ -299,9 +302,14 @@ export function dessinerFodr5(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffich
   photo(ctx, r, d, zone, cercle);
   jySerai(ctx, r, cercle, compact, d.bandeau);
 
-  const finIdentite = identite(ctx, r, d, cercle.cy + cercle.r + (compact ? 108 : 128), compact);
-  const basContenu = 1812;
   const ecart = 22;
+  let finIdentite = identite(ctx, r, d, cercle.cy + cercle.r + (compact ? 108 : 128), compact);
+  // Panels et contacts (affiches des partenaires) : sous l'identité
+  const couleurs = { carte: "rgba(255,255,255,0.08)", bordure: "rgba(255,255,255,0.16)", titre: ORANGE, texte: BLANC, numero: ORANGE, chiffre: VERT_NUIT };
+  if (panelsEtContacts(ctx, r, d, finIdentite + ecart + 6, couleurs, false)) {
+    finIdentite = finIdentite + ecart + 6 + panelsEtContacts(ctx, r, d, finIdentite + ecart + 6, couleurs, true);
+  }
+  const basContenu = 1812;
   // Bloc du bas (dates et lieu, partenaires), centré dans l'espace libre sous l'identité
   const libre = basContenu - (finIdentite + ecart);
   const carte = hauteurCartePartenaires(n, 960, libre - HAUTEUR_INFOS - ecart - TITRE_PARTENAIRES);
