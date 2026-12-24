@@ -38,10 +38,10 @@ export default async function Verifier({ params }: PageProps<"/verifier/[code]">
               <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.3em] text-green-700">Certificat authentique</p>
               <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-black">{c.nomAffiche}</h1>
               <p className="mt-4 text-sm text-black/60">a suivi et complété avec succès la formation</p>
-              <p className="mt-1 text-lg font-bold italic text-black">« {c.inscription.formation.titre} »</p>
+              <p className="mt-1 text-lg font-bold italic text-black">« {c.formationTitre} »</p>
               <p className="mt-3 text-sm text-black/60">
-                {formaterPeriode(c.inscription.formation.dateDebut, c.inscription.formation.dateFin)}
-                {c.inscription.formation.evenement && ` · ${c.inscription.formation.evenement}`}
+                {formaterPeriode(c.dateDebut, c.dateFin)}
+                {c.evenement && ` · ${c.evenement}`}
               </p>
               <p className="mt-6 inline-block rounded-full bg-gray-100 px-4 py-1.5 font-mono text-xs font-bold tracking-widest text-gray-600">
                 {c.code}

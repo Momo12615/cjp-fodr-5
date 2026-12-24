@@ -15,7 +15,7 @@ const PASSES_MAX = 4;
 
 /**
  * Délivre un certificat à chaque inscription éligible (voir filtreEligible) répondant à `ou`.
- * Le nom imprimé est figé maintenant (« Prénom Nom ») ; le code est tiré au sort, unique.
+ * Le nom imprimé (« Prénom Nom ») et la formation (titre, dates, édition) sont figés maintenant ; le code est tiré au sort, unique.
  * Sans transaction interactive (Neon) : createMany + skipDuplicates. L'unicité d'inscriptionId
  * empêche tout doublon si deux admins cliquent en même temps ; un code déjà pris fait sauter
  * la ligne, reprise à la passe suivante. Renvoie le nombre de certificats créés.
@@ -25,7 +25,11 @@ export async function delivrerCertificats(ou: Prisma.InscriptionWhereInput): Pro
   for (let passe = 0; passe < PASSES_MAX; passe++) {
     const eligibles = await prisma.inscription.findMany({
       where: { AND: [ou, filtreEligible] },
-      select: { id: true, candidat: { select: { prenom: true, nom: true } } },
+      select: {
+        id: true,
+        candidat: { select: { prenom: true, nom: true } },
+        formation: { select: { titre: true, dateDebut: true, dateFin: true, evenement: true } },
+      },
       orderBy: { createdAt: "asc" },
       take: PAR_PASSE,
     });
@@ -41,7 +45,17 @@ export async function delivrerCertificats(ou: Prisma.InscriptionWhereInput): Pro
 
     const donnees = eligibles.slice(0, libres.length).map((i, n) => {
       const nom = nomComplet(i.candidat.prenom, i.candidat.nom);
-      return { code: libres[n], inscriptionId: i.id, nomAffiche: nom, nomNormalise: normaliserNom(nom) };
+      const { titre, dateDebut, dateFin, evenement } = i.formation;
+      return {
+        code: libres[n],
+        inscriptionId: i.id,
+        nomAffiche: nom,
+        nomNormalise: normaliserNom(nom),
+        formationTitre: titre,
+        dateDebut,
+        dateFin,
+        evenement,
+      };
     });
     const { count } = await prisma.certificat.createMany({ data: donnees, skipDuplicates: true });
     crees += count;

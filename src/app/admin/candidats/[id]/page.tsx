@@ -64,7 +64,7 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
           lien: { select: { libelle: true } },
           formation: { select: { id: true, titre: true, dateDebut: true, dateFin: true, evenement: true } },
           certificat: {
-            select: { code: true, nomAffiche: true, delivreLe: true, telechargements: true, verifications: true, revoque: true, historique: true },
+            select: { code: true, nomAffiche: true, formationTitre: true, delivreLe: true, telechargements: true, verifications: true, revoque: true, historique: true },
           },
         },
       },
@@ -238,6 +238,11 @@ export default async function PageCandidat({ params, searchParams }: PageProps<"
                         {cert.nomAffiche !== nom && (
                           <p className="w-full text-[12px] text-orange-700">
                             Nom imprimé sur ce certificat : « {cert.nomAffiche} »
+                          </p>
+                        )}
+                        {cert.formationTitre !== i.formation.titre && (
+                          <p className="w-full text-[12px] text-orange-700">
+                            Formation imprimée sur ce certificat : « {cert.formationTitre} »
                           </p>
                         )}
                       </div>

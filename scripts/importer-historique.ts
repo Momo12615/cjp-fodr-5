@@ -47,7 +47,11 @@ async function main() {
   if (!chemin) throw new Error('Indiquez le fichier : npm run historique -- "/chemin/cache.json" [--essai]');
 
   const lignes = JSON.parse(readFileSync(chemin, "utf8")) as LigneCache[];
-  const formations = await prisma.formation.findMany({ select: { id: true, titre: true } });
+  const formations = await prisma.formation.findMany({
+    where: { evenement: "FODR-4" }, // un même titre peut exister dans une autre édition
+    select: { id: true, titre: true, dateDebut: true, dateFin: true, evenement: true },
+  });
+  const parId = new Map(formations.map((f) => [f.id, f]));
   const parCle = new Map(formations.map((f) => [cle(f.titre), f]));
 
   const aImporter: { nom: string; formationId: string }[] = [];
@@ -116,14 +120,21 @@ async function main() {
           select: { id: true },
         });
         await tx.certificat.createMany({
-          data: paquet.map((a, j) => ({
-            code: listeCodes[i * PAQUET + j],
-            inscriptionId: inscriptions[j].id,
-            nomAffiche: a.nom,
-            nomNormalise: normaliserNom(a.nom),
-            delivreLe: DELIVRANCE,
-            historique: true,
-          })),
+          data: paquet.map((a, j) => {
+            const { titre, dateDebut, dateFin, evenement } = parId.get(a.formationId)!;
+            return {
+              code: listeCodes[i * PAQUET + j],
+              inscriptionId: inscriptions[j].id,
+              nomAffiche: a.nom,
+              nomNormalise: normaliserNom(a.nom),
+              formationTitre: titre,
+              dateDebut,
+              dateFin,
+              evenement,
+              delivreLe: DELIVRANCE,
+              historique: true,
+            };
+          }),
         });
       },
       { timeout: 120_000 },

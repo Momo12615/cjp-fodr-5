@@ -3,6 +3,7 @@ import { connection, type NextRequest } from "next/server";
 import { nomDeFichier, produirePdf, trouverCertificat } from "@/lib/certificats";
 import { prisma } from "@/lib/db";
 import { adresseClient, autoriser } from "@/lib/limiteur";
+import { origineSite } from "@/lib/origine";
 import { lireCode } from "@/lib/recherche";
 import { lireReglages } from "@/lib/reglages";
 
@@ -32,7 +33,8 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/certific
     return new Response("Certificat introuvable.", { status: 404 });
   }
 
-  const pdf = await produirePdf(certificat, request.nextUrl.origin, reglages.modeleCertificat);
+  // Pas request.nextUrl.origin : derrière un proxy, c'est l'adresse interne (localhost), figée dans le QR code.
+  const pdf = await produirePdf(certificat, await origineSite(), reglages.modeleCertificat);
   await prisma.certificat.update({ where: { code: certificat.code }, data: { telechargements: { increment: 1 } } });
 
   return new Response(new Uint8Array(pdf), {

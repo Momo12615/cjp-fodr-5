@@ -57,7 +57,10 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   La vraie vérification est faite dans chaque page et chaque action, via
   `src/lib/auth/dal.ts`.
 - **Formations** : création, modification, ouverture et fermeture des inscriptions,
-  suppression (refusée s'il y a des inscrits).
+  suppression (refusée s'il y a des inscrits). Un même intitulé peut resservir à une autre date
+  (ex. FODR-4 puis FODR-5). Titre, dates et événement sont figés sur chaque certificat à la
+  délivrance : modifier la formation ne change pas les certificats déjà délivrés, sauf si la case
+  « Reporter sur les certificats déjà délivrés » est cochée.
 - **Formateurs** : nom, spécialité, courte présentation et photo facultatives (initiales à la place),
   ordre d'affichage, masquage, modification et suppression. Affichés dans « Nos formateurs » sur
   l'accueil (section masquée tant qu'aucun n'est visible ; cache `formateurs-publics`). Photo traitée
@@ -289,7 +292,8 @@ pas cette page.
 
 Aperçu de partage : l'image est générée par `src/app/opengraph-image.tsx`. **Au déploiement, définissez
 `SITE_URL`** (par exemple `https://certificats.exemple.org`), sinon les liens de l'aperçu pointent vers
-localhost.
+localhost. Le **QR code des certificats** utilise aussi cette adresse (à défaut, l'hôte de la requête) : un PDF
+déjà téléchargé garde celle qu'il contient.
 
 Recherche (`/api/recherche?q=`) : par nom (tous les mots doivent figurer, sans accents ni casse) ou par code
 `CJP-26-XXXXXX`. Pour qu'on ne puisse pas aspirer la liste des participants : au moins 3 caractères, au plus

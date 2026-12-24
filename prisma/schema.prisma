@@ -37,7 +37,8 @@ enum RoleAdmin {
 
 model Formation {
   id                   String            @id @default(cuid())
-  titre                String            @unique
+  /// Même intitulé possible d'une édition à l'autre (voir @@unique)
+  titre                String
   slug                 String            @unique
   description          String?
   /// Dates sans heure (lues en UTC par formaterPeriode)
@@ -55,6 +56,8 @@ model Formation {
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
+  /// Une formation peut être reprise sous le même titre, à une autre date
+  @@unique([titre, dateDebut])
   @@map("formations")
 }
 
@@ -123,6 +126,12 @@ model Certificat {
   nomAffiche      String
   /// nomAffiche en minuscules sans accents, pour la recherche publique (voir src/lib/recherche.ts)
   nomNormalise    String
+  /// Formation figée au moment de la délivrance : modifier la formation ne change pas les
+  /// certificats déjà délivrés, sauf demande explicite (case du formulaire)
+  formationTitre  String
+  dateDebut       DateTime    @db.Date
+  dateFin         DateTime    @db.Date
+  evenement       String?
   delivreLe       DateTime    @default(now())
   telechargements Int         @default(0)
   /// Nombre d'ouvertures de la page /verifier/{code} (QR code scanné ou code saisi)

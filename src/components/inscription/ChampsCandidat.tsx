@@ -234,6 +234,7 @@ export function ChampsCandidat({
                 return (
                   <option key={f.id} value={f.id} disabled={complet}>
                     {f.titre}
+                    {f.evenement && ` (${f.evenement})`}
                     {places}
                   </option>
                 );

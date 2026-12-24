@@ -62,7 +62,7 @@ function estDoublonTitre(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
 }
 
-const TITRE_PRIS: ErreursFormation = { titre: "Une formation porte déjà ce titre." };
+const TITRE_PRIS: ErreursFormation = { titre: "Une formation porte déjà ce titre avec la même date de début." };
 
 export async function creerFormation(_: EtatFormulaireFormation, formData: FormData): Promise<EtatFormulaireFormation> {
   const admin = await exigerAdmin();
@@ -104,21 +104,33 @@ export async function modifierFormation(
   const v = validerFormation(saisie);
   if (!v.ok) return { erreurs: v.erreurs, saisie, formateurs };
 
+  // Les certificats délivrés gardent la formation telle qu'imprimée, sauf si la case est cochée.
+  const majCertificats = formData.get("majCertificats") === "on";
+  const d = enDonneesPrisma(v.donnees);
+  let certificatsMaj = 0;
   try {
-    await prisma.formation.update({
-      where: { id },
-      data: {
-        ...enDonneesPrisma(v.donnees),
-        slug: await slugDisponible(v.donnees.titre, id),
-        formateurs: { set: formateurs.map((fid) => ({ id: fid })) },
-      },
-    });
+    const slug = await slugDisponible(d.titre, id);
+    const [, certificats] = await prisma.$transaction([
+      prisma.formation.update({
+        where: { id },
+        data: { ...d, slug, formateurs: { set: formateurs.map((fid) => ({ id: fid })) } },
+      }),
+      ...(majCertificats
+        ? [
+            prisma.certificat.updateMany({
+              where: { inscription: { formationId: id } },
+              data: { formationTitre: d.titre, dateDebut: d.dateDebut, dateFin: d.dateFin, evenement: d.evenement },
+            }),
+          ]
+        : []),
+    ]);
+    certificatsMaj = certificats?.count ?? 0;
   } catch (e) {
     if (estDoublonTitre(e)) return { erreurs: TITRE_PRIS, saisie, formateurs };
     throw e;
   }
 
-  await journaliser(admin.id, "FORMATION_MODIFIEE", id, { titre: v.donnees.titre });
+  await journaliser(admin.id, "FORMATION_MODIFIEE", id, { titre: v.donnees.titre, certificatsMaj });
   revalidatePath("/admin", "layout");
   updateTag(TAG_FORMATIONS); // accueil public : formations à venir, bouton « S'inscrire »
   redirect("/admin/formations?modifiee=1"); // ferme la fenêtre de modification

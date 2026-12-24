@@ -29,6 +29,7 @@ export function FormulaireFormation({
   initiale = VIDE,
   formateurs = [],
   formateursChoisis = [],
+  certificats = 0,
   libelleBouton,
   messageInitial,
 }: {
@@ -36,6 +37,8 @@ export function FormulaireFormation({
   initiale?: SaisieFormation;
   formateurs?: FormateurChoix[];
   formateursChoisis?: string[];
+  /** Certificats déjà délivrés pour cette formation (modification seulement). */
+  certificats?: number;
   libelleBouton: string;
   messageInitial?: string;
 }) {
@@ -158,6 +161,19 @@ export function FormulaireFormation({
         />
         <span className="text-sm font-semibold text-gray-700">Inscriptions ouvertes au public</span>
       </label>
+
+      {certificats > 0 && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] px-4 py-3">
+          <input type="checkbox" name="majCertificats" className="mt-0.5 h-5 w-5 accent-primary" />
+          <span className="text-sm text-black/70">
+            <span className="font-semibold text-black">Reporter sur les certificats déjà délivrés</span>
+            <span className="block text-[12px] text-black/50">
+              {certificats} certificat{certificats > 1 ? "s" : ""} : à cocher pour corriger une erreur dans l&apos;intitulé, les
+              dates ou l&apos;événement. Sinon, ils restent tels qu&apos;ils ont été délivrés.
+            </span>
+          </span>
+        </label>
+      )}
 
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 pt-6">
         <Link href="/admin/formations" scroll={false} className={styles.boutonSecondaire}>

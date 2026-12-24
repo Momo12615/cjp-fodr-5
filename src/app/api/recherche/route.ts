@@ -64,7 +64,10 @@ export async function GET(request: NextRequest) {
     select: {
       code: true,
       nomAffiche: true,
-      inscription: { select: { formation: { select: { titre: true, dateDebut: true, dateFin: true, evenement: true } } } },
+      formationTitre: true,
+      dateDebut: true,
+      dateFin: true,
+      evenement: true,
     },
     }),
     lireReglages(),
@@ -73,9 +76,9 @@ export async function GET(request: NextRequest) {
   const resultats: ResultatRecherche[] = trouves.slice(0, RESULTATS_MAX).map((c) => ({
     code: c.code,
     nom: c.nomAffiche,
-    formation: c.inscription.formation.titre,
-    periode: formaterPeriode(c.inscription.formation.dateDebut, c.inscription.formation.dateFin),
-    evenement: c.inscription.formation.evenement,
+    formation: c.formationTitre,
+    periode: formaterPeriode(c.dateDebut, c.dateFin),
+    evenement: c.evenement,
   }));
 
   return Response.json(

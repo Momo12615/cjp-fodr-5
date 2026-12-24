@@ -14,9 +14,11 @@ export async function trouverCertificat(code: string) {
       delivreLe: true,
       revoque: true,
       historique: true,
-      inscription: {
-        select: { formation: { select: { titre: true, dateDebut: true, dateFin: true, evenement: true, lieu: true } } },
-      },
+      // Formation figée à la délivrance (pas celle de l'inscription, qui a pu être modifiée depuis)
+      formationTitre: true,
+      dateDebut: true,
+      dateFin: true,
+      evenement: true,
     },
   });
 }
@@ -25,17 +27,16 @@ export type CertificatTrouve = NonNullable<Awaited<ReturnType<typeof trouverCert
 
 /** `modeleChoisi` : réglage de l'administration ; un modèle d'édition ne s'applique qu'à son édition. */
 export async function produirePdf(c: CertificatTrouve, origine: string, modeleChoisi: IdModele): Promise<Uint8Array> {
-  const f = c.inscription.formation;
   const { pdf } = await genererCertificat({
     nom: c.nomAffiche,
-    formation: f.titre,
-    dateDebut: f.dateDebut,
-    dateFin: f.dateFin,
-    evenement: f.evenement,
+    formation: c.formationTitre,
+    dateDebut: c.dateDebut,
+    dateFin: c.dateFin,
+    evenement: c.evenement,
     code: c.code,
     urlVerification: new URL(`/verifier/${c.code}`, origine).toString(),
     delivreLe: c.delivreLe,
-    modele: modelePour(modeleChoisi, f.evenement),
+    modele: modelePour(modeleChoisi, c.evenement),
   });
   return pdf;
 }

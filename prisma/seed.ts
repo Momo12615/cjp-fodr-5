@@ -1,6 +1,6 @@
 /**
  * Remplissage initial : les 19 formations de l'ancienne appli Flask (FODR-4, 15-16 mai 2026).
- * Relançable sans risque : une formation existante (même titre) n'est pas modifiée.
+ * Relançable sans risque : une formation existante (même titre, FODR-4) n'est pas modifiée.
  *
  * Usage : npm run db:seed
  *
@@ -40,7 +40,7 @@ const FORMATIONS = [
 async function main() {
   let crees = 0;
   for (const titre of FORMATIONS) {
-    const existe = await prisma.formation.findUnique({ where: { titre }, select: { id: true } });
+    const existe = await prisma.formation.findFirst({ where: { titre, evenement: "FODR-4" }, select: { id: true } });
     if (existe) continue;
     await prisma.formation.create({
       data: {

@@ -2,6 +2,7 @@ import { connection, type NextRequest } from "next/server";
 
 import { apercuActive, lireDemandeApercu } from "@/lib/apercu";
 import { formaterNom } from "@/lib/noms";
+import { origineSite } from "@/lib/origine";
 import { genererCertificat } from "@/lib/pdf/genererCertificat";
 
 /**
@@ -25,7 +26,7 @@ export async function GET(request: NextRequest) {
   const { pdf, rapport } = await genererCertificat({
     ...lu.demande,
     code,
-    urlVerification: new URL(`/verifier/${code}`, request.nextUrl.origin).toString(),
+    urlVerification: new URL(`/verifier/${code}`, await origineSite()).toString(),
   });
 
   return new Response(new Uint8Array(pdf), {

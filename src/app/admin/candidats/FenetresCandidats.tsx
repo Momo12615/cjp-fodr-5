@@ -228,6 +228,7 @@ export function FenetreLiens({
               {formations.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.titre}
+                  {f.evenement && ` (${f.evenement})`}
                 </option>
               ))}
             </select>

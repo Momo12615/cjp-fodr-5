@@ -201,6 +201,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
               }}
               formateurs={formateurs}
               formateursChoisis={edition.formateurs.map((f) => f.id)}
+              certificats={certificatsEdition}
               libelleBouton="Enregistrer"
             />
             <ActionsFormation
