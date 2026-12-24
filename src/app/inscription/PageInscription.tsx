@@ -10,12 +10,12 @@ import { EVENEMENT } from "@/lib/site";
 
 import { FormulaireInscription } from "./FormulaireInscription";
 
-async function heureRequete(): Promise<number> {
+export async function heureRequete(): Promise<number> {
   await connection();
   return Date.now();
 }
 
-function Cadre({ children }: { children: React.ReactNode }) {
+export function Cadre({ children }: { children: React.ReactNode }) {
   return (
     <main className="circuit-bg flex min-h-dvh flex-1 flex-col justify-center px-4 py-10 md:py-16">
       <div className="relative z-[2] mx-auto w-full max-w-2xl">{children}</div>
@@ -23,7 +23,7 @@ function Cadre({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Indisponible({ titre, texte }: { titre: string; texte: string }) {
+export function Indisponible({ titre, texte }: { titre: string; texte: string }) {
   return (
     <Cadre>
       <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm md:p-10">

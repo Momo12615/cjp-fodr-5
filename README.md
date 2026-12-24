@@ -67,6 +67,16 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   comme celle du comité : réduite dans le navigateur, revérifiée, stockée dans Backblaze B2 (dossier
   `formateurs/`) et servie par `/api/formateurs/[id]/photo`.
   Une formation peut avoir plusieurs formateurs (cases à cocher dans le formulaire de la formation).
+- **Panélistes** : nom, panel (liste `EVENEMENT.panels` de `src/lib/site.ts`), case « Modère ce panel »,
+  fonction, courte présentation et photo facultatives, ordre dans le panel, masquage. Chaque fiche garde
+  son édition (`EVENEMENT.code`) : seuls les panélistes de l'édition en cours sont affichés, par panel, dans
+  « Nos panélistes » sur l'accueil (cache `panelistes-publics`). L'intitulé du panel est copié sur la fiche :
+  s'il change dans `site.ts`, l'onglet signale les fiches à mettre à jour. Photos dans Backblaze B2 (dossier
+  `panelistes/`), servies par `/api/panelistes/[id]/photo`.
+  **Lien d'inscription** : `/panelistes/<code>`, pour un panel ou au choix, expiration facultative,
+  désactivable, avec compteurs, message WhatsApp et QR code. La personne remplit sa fiche (téléphone
+  obligatoire, une fiche par numéro et par édition) ; elle arrive masquée, « À valider », et n'est publiée
+  ni proposée dans le Flasher qu'une fois validée (coche ✓). Téléphone et e-mail ne sont jamais publiés.
 - **Co-fondateurs** : nom, rôle, « Aujourd'hui » (ce qu'ils font maintenant), courte présentation et
   photo facultatifs, ordre, masquage. Affichés dans « Nos co-fondateurs » sur l'accueil, juste avant
   le comité (section masquée tant qu'aucun n'est visible ; cache `cofondateurs-publics`). Photos dans
@@ -171,6 +181,12 @@ forum, dates et lieu de la formation, « Labé · Guinée », partenaires, site)
 Textes modifiables et photo recadrable (zoom, haut ↔ bas) avant le téléchargement ; dessinée dans le
 navigateur (`src/components/affiche/formateur/`), rien n'est enregistré.
 
+### Affiches des panélistes
+
+Dans **Flasher → Affiches des panélistes** : les deux mêmes modèles que pour les formateurs, avec « PANEL » en
+titre, l'intitulé du panel et la pastille « Panéliste », « Modérateur » ou « Modératrice ». Même éditeur
+(`EditeurAfficheFormateur` avec `type="paneliste"`), textes dans `TYPES_AFFICHE` (`src/lib/afficheFormateur.ts`).
+
 ### Affiches des partenaires
 
 Dans **Flasher → Affiches des partenaires** : une affiche « Partenaire » (PNG) pour chaque partenaire (même
@@ -255,6 +271,7 @@ Dans l'ordre :
 - prochaine édition (`#evenement`) : FODR-5, du 7 au 8 mai 2027 à l'Université de Labé, avec compte à
   rebours, puis les formations au programme (cartes lues dans la base, ou « programme annoncé ici ») ; une
   puce « J-n » rappelle l'événement sous la recherche ;
+- « Nos panélistes » (`#panelistes`) : intervenants de l'édition, groupés par panel ;
 - « À propos du CJP » : mission, slogan et objectifs (site officiel), ambition, activités et chiffres clés
   (CJP Magazine), puis bilan des éditions calculé dans la base ;
 - « Notre parcours » (`#parcours`) : frise 2023 → 2026, un onglet par édition (thème, chiffres, citation,

@@ -46,6 +46,10 @@ export default function Confidentialite() {
                   pour chaque certificat : le nom imprimé, la formation, la date de délivrance, un code unique et le
                   nombre de téléchargements et de vérifications (sans autre information sur les visiteurs) ;
                 </li>
+                <li>
+                  pour les panélistes : nom, fonction, présentation et photo, publiés sur le site et les affiches après
+                  validation ; numéro de téléphone et adresse e-mail, réservés aux organisateurs ;
+                </li>
                 <li>pour les administrateurs : nom, adresse e-mail, mot de passe chiffré et journal des actions.</li>
               </ul>
             </section>

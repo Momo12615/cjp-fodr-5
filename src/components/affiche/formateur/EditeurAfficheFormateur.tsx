@@ -9,8 +9,9 @@ import {
   MODELES_AFFICHE_FORMATEUR,
   nomFichierAfficheFormateur,
   RECADRAGE_FORMATEUR,
-  ROLES_FORMATEUR,
+  TYPES_AFFICHE,
   type ModeleAfficheFormateur,
+  type TypeAffiche,
 } from "@/lib/afficheFormateur";
 
 import { dessinerAffiche } from "../dessinerAffiche";
@@ -18,8 +19,9 @@ import { chargerRessourcesAffiche, type EvenementAffiche, type ImageAffiche, typ
 import { dessinerAfficheFormateur } from "./dessinerAfficheFormateur";
 
 export type AffectationAffiche = {
-  /** formationId:formateurId */
+  /** formationId:formateurId, ou identifiant du panéliste */
   cle: string;
+  /** Intitulé de la formation ou du panel */
   formation: string;
   /** « Vendredi 7 – samedi 8 » */
   jours: string;
@@ -29,6 +31,8 @@ export type AffectationAffiche = {
   nom: string;
   fonction: string;
   photo: string | null;
+  /** Rôle présélectionné dans la pastille ; absent : le rôle choisi est gardé */
+  role?: string;
 };
 
 type Partenaire = { nom: string; logo: string; largeur: number; hauteur: number };
@@ -62,12 +66,15 @@ const RECADRAGE_INITIAL = -0.35;
  * Affiches « FORMATION » des formateurs, en deux modèles (paysage CJP, story FODR-5) : on choisit
  * un formateur affecté à une formation, les textes sont préremplis (modifiables), la photo se
  * recadre, puis on télécharge le PNG. Tout est dessiné dans le navigateur ; rien n'est enregistré.
+ * `type="paneliste"` : les mêmes modèles pour les panélistes, bandeau « PANEL ».
  */
 export function EditeurAfficheFormateur({
+  type = "formateur",
   affectations,
   partenaires,
   evenement,
 }: {
+  type?: TypeAffiche;
   affectations: AffectationAffiche[];
   partenaires: Partenaire[];
   /** Forum (édition, code, nom, thème, site) ; dates et lieu viennent de la formation. */
@@ -76,7 +83,8 @@ export function EditeurAfficheFormateur({
   const canevas = useRef<HTMLCanvasElement>(null);
   const [ressources, setRessources] = useState<RessourcesAffiche | null>(null);
   const [modele, setModele] = useState<ModeleAfficheFormateur>("paysage");
-  const [role, setRole] = useState<(typeof ROLES_FORMATEUR)[number]>("Formateur");
+  const libelles = TYPES_AFFICHE[type];
+  const [role, setRole] = useState<string>(affectations[0]?.role ?? libelles.roles[0]);
   const [cle, setCle] = useState(affectations[0]?.cle ?? "");
   const choix = affectations.find((a) => a.cle === cle) ?? affectations[0];
 
@@ -121,7 +129,7 @@ export function EditeurAfficheFormateur({
     const e: EvenementAffiche = { ...evenement, jours: t.jours, mois: t.mois, lieu: t.lieu };
     ctx.clearRect(0, 0, c.width, c.height);
     if (modele === "paysage") {
-      dessinerAfficheFormateur(ctx, ressources, e, { theme: t.theme, nom: t.nom, fonction: t.fonction, photo: imagePhoto, zoom, hauteurPhoto });
+      dessinerAfficheFormateur(ctx, ressources, e, { type, theme: t.theme, nom: t.nom, fonction: t.fonction, photo: imagePhoto, zoom, hauteurPhoto });
     } else {
       // Modèle « J'y serai ! » FODR-5, bandeau « FORMATION » et thème de la formation sous le rôle.
       // dy très grand : placerPhoto le ramène à la limite (haut ou bas de la photo contre le cercle).
@@ -134,14 +142,14 @@ export function EditeurAfficheFormateur({
           profession: t.fonction,
           role,
           panel: t.theme,
-          libellePanel: "Formation",
-          bandeau: "FORMATION",
+          libellePanel: libelles.libellePanel,
+          bandeau: libelles.titre,
           photo: imagePhoto ? { ...imagePhoto, zoom, dx: 0, dy: -hauteurPhoto * 10_000 } : null,
         },
         "fodr5",
       );
     }
-  }, [ressources, choix, evenement, modele, role, t.theme, t.nom, t.fonction, t.jours, t.mois, t.lieu, imagePhoto, zoom, hauteurPhoto, format]);
+  }, [ressources, choix, evenement, modele, type, libelles, role, t.theme, t.nom, t.fonction, t.jours, t.mois, t.lieu, imagePhoto, zoom, hauteurPhoto, format]);
 
   function telecharger() {
     canevas.current?.toBlob((blob) => {
@@ -149,7 +157,7 @@ export function EditeurAfficheFormateur({
       const url = URL.createObjectURL(blob);
       const lien = document.createElement("a");
       lien.href = url;
-      lien.download = nomFichierAfficheFormateur(t.nom, modele);
+      lien.download = nomFichierAfficheFormateur(t.nom, modele, type);
       lien.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }, "image/png");
@@ -189,13 +197,15 @@ export function EditeurAfficheFormateur({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="af-choix" className={styles.libelle}>
-            Formateur et formation
+            {libelles.libelleChoix}
           </label>
           <select
             id="af-choix"
             value={cle}
             onChange={(e) => {
               setCle(e.target.value);
+              const suivant = affectations.find((a) => a.cle === e.target.value);
+              if (suivant?.role) setRole(suivant.role);
               setZoom(1);
               setHauteurPhoto(RECADRAGE_INITIAL);
             }}
@@ -217,8 +227,8 @@ export function EditeurAfficheFormateur({
             <label htmlFor="af-role" className={styles.libelle}>
               Pastille
             </label>
-            <select id="af-role" value={role} onChange={(e) => setRole(e.target.value as typeof role)} className={styles.champ}>
-              {ROLES_FORMATEUR.map((r) => (
+            <select id="af-role" value={role} onChange={(e) => setRole(e.target.value)} className={styles.champ}>
+              {libelles.roles.map((r) => (
                 <option key={r}>{r}</option>
               ))}
             </select>
@@ -226,7 +236,7 @@ export function EditeurAfficheFormateur({
         )}
         <div className="flex flex-col gap-1.5">
           <label htmlFor="af-theme" className={styles.libelle}>
-            Thème de la formation
+            {libelles.libelleChampTheme}
           </label>
           <textarea
             id="af-theme"
@@ -272,9 +282,9 @@ export function EditeurAfficheFormateur({
           </div>
         ) : (
           <p className="rounded-xl bg-orange-50 px-3 py-2 text-[12px] text-orange-700">
-            Ce formateur n&apos;a pas de photo
+            {libelles.sansPhoto}
             {modele === "paysage" ? " : ses initiales sont affichées" : " : une silhouette est affichée"}. Ajoutez-la dans
-            l&apos;onglet Formateurs.
+            l&apos;onglet {libelles.onglet}.
           </p>
         )}
 

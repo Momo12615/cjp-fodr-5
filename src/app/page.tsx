@@ -13,6 +13,7 @@ import { SectionEvenement } from "@/components/accueil/SectionEvenement";
 import { SectionFaq } from "@/components/accueil/SectionFaq";
 import { SectionGalerie } from "@/components/accueil/SectionGalerie";
 import { SectionImpact } from "@/components/accueil/SectionImpact";
+import { SectionPanelistes } from "@/components/accueil/SectionPanelistes";
 import { SectionParcours } from "@/components/accueil/SectionParcours";
 import { SectionPartenaires } from "@/components/accueil/SectionPartenaires";
 import { SectionProjets } from "@/components/accueil/SectionProjets";
@@ -44,6 +45,9 @@ export default function Accueil() {
         <SectionVerification />
         <Suspense fallback={null}>
           <SectionEvenement />
+        </Suspense>
+        <Suspense fallback={null}>
+          <SectionPanelistes />
         </Suspense>
         <Suspense fallback={null}>
           <SectionAPropos />

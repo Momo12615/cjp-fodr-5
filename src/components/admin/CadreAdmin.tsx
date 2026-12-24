@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Mic,
   Presentation,
   ScanLine,
   ShieldCheck,
@@ -50,6 +51,7 @@ const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
     elements: [
       { libelle: "Formations", chemin: "/admin/formations", Icone: GraduationCap },
       { libelle: "Formateurs", chemin: "/admin/formateurs", Icone: Presentation },
+      { libelle: "Panélistes", chemin: "/admin/panelistes", Icone: Mic },
       { libelle: "Candidats", chemin: "/admin/candidats", Icone: Users },
       { libelle: "Certificats", chemin: "/admin/certificats", Icone: Award },
       { libelle: "Partenaires", chemin: "/admin/partenaires", Icone: Handshake },

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import QRCode from "qrcode";
 import Link from "next/link";
-import { ExternalLink, Handshake, ImagePlus, Link2, PartyPopper, Presentation } from "lucide-react";
+import { ExternalLink, Handshake, ImagePlus, Link2, Mic, PartyPopper, Presentation } from "lucide-react";
 
 import { EditeurAffiche } from "@/components/affiche/EditeurAffiche";
 import { EditeurAfficheBienvenue } from "@/components/affiche/bienvenue/EditeurAfficheBienvenue";
@@ -17,7 +17,9 @@ import { prisma } from "@/lib/db";
 import { urlPhotoFormateur } from "@/lib/formateurs";
 import { etatLien } from "@/lib/liens";
 import { origineSite } from "@/lib/origine";
+import { urlPhotoPaneliste } from "@/lib/panelistes";
 import { partenairesPublics, urlLogo } from "@/lib/partenaires";
+import { grouperParPanel } from "@/lib/regles-panelistes";
 import { EVENEMENT } from "@/lib/site";
 
 import { CarteLienFlasher, FormulaireLienFlasher, type LienFlasherAdmin } from "./Composants";
@@ -89,6 +91,29 @@ async function chargerAffectations(): Promise<AffectationAffiche[]> {
   });
 }
 
+/** Panélistes validés de l'édition en cours (même masqués sur l'accueil) : une affiche « PANEL » pour chacun. */
+async function chargerPanelistes(): Promise<AffectationAffiche[]> {
+  const liste = await prisma.paneliste.findMany({
+    where: { evenement: EVENEMENT.code, aValider: false },
+    orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
+    select: { id: true, nom: true, fonction: true, panel: true, evenement: true, moderateur: true, photoCle: true, updatedAt: true },
+  });
+  const { jours, mois } = datesAffiche(EVENEMENT.debut, EVENEMENT.fin);
+  return grouperParPanel(liste, EVENEMENT).flatMap((g) =>
+    g.membres.map((x) => ({
+      cle: x.id,
+      formation: x.panel,
+      jours,
+      mois,
+      lieu: EVENEMENT.lieu,
+      nom: x.nom,
+      fonction: x.fonction ?? "",
+      photo: urlPhotoPaneliste(x),
+      role: x.moderateur ? "Modérateur" : "Panéliste",
+    })),
+  );
+}
+
 /** Tous les partenaires (même masqués sur l'accueil) : une affiche « Partenaire » possible pour chacun. */
 async function chargerPartenaires(): Promise<PartenaireAffiche[]> {
   const liste = await prisma.partenaire.findMany({
@@ -101,6 +126,7 @@ async function chargerPartenaires(): Promise<PartenaireAffiche[]> {
 const VUES = {
   liens: { libelle: "Liens « J'y serai ! »", Icone: Link2 },
   formateurs: { libelle: "Affiches des formateurs", Icone: Presentation },
+  panelistes: { libelle: "Affiches des panélistes", Icone: Mic },
   partenaires: { libelle: "Affiches des partenaires", Icone: Handshake },
   bienvenue: { libelle: "Affiche de bienvenue", Icone: PartyPopper },
   creer: { libelle: "Créer une affiche", Icone: ImagePlus },
@@ -109,7 +135,7 @@ type Vue = keyof typeof VUES;
 
 function lireVue(v: string | string[] | undefined): Vue {
   const x = Array.isArray(v) ? v[0] : v;
-  return x === "formateurs" || x === "partenaires" || x === "bienvenue" || x === "creer" ? x : "liens";
+  return x !== undefined && Object.hasOwn(VUES, x) ? (x as Vue) : "liens";
 }
 
 export default async function PageFlasher({ searchParams }: PageProps<"/admin/flasher">) {
@@ -117,14 +143,16 @@ export default async function PageFlasher({ searchParams }: PageProps<"/admin/fl
   const p = await searchParams;
   const vue = lireVue(p.vue);
   const [origine, maintenant] = await Promise.all([origineSite(), heureRequete()]);
-  // Seules les données de l'onglet ouvert sont chargées (le nombre d'affectations sert au compteur).
-  const [liens, partenaires, affectations, tousPartenaires] = await Promise.all([
+  // Seules les données de l'onglet ouvert sont chargées (formateurs et panélistes : leur nombre sert au compteur).
+  const [liens, partenaires, affectations, panelistes, tousPartenaires] = await Promise.all([
     vue === "liens" ? chargerLiens(origine, maintenant) : Promise.resolve([] as LienFlasherAdmin[]),
-    vue === "formateurs" || vue === "creer" ? partenairesPublics() : Promise.resolve([]),
+    vue === "formateurs" || vue === "panelistes" || vue === "creer" ? partenairesPublics() : Promise.resolve([]),
     chargerAffectations(),
+    chargerPanelistes(),
     vue === "partenaires" ? chargerPartenaires() : Promise.resolve([] as PartenaireAffiche[]),
   ]);
   const logos = partenaires.map((x) => ({ nom: x.nom, logo: x.logo, largeur: x.largeur, hauteur: x.hauteur }));
+  const compteurs: Partial<Record<Vue, number>> = { formateurs: affectations.length, panelistes: panelistes.length };
   const urlGenerale = `${origine}/affiche`;
   const totalTelechargements = liens.reduce((s, l) => s + l.telechargements, 0);
 
@@ -146,9 +174,9 @@ export default async function PageFlasher({ searchParams }: PageProps<"/admin/fl
             >
               <Icone size={16} />
               {libelle}
-              {v === "formateurs" && affectations.length > 0 && (
+              {Boolean(compteurs[v]) && (
                 <span className={`rounded-full px-2 py-0.5 text-[11px] ${actif ? "bg-primary text-black" : "bg-black/5 text-black/60"}`}>
-                  {affectations.length}
+                  {compteurs[v]}
                 </span>
               )}
             </Link>
@@ -211,6 +239,26 @@ export default async function PageFlasher({ searchParams }: PageProps<"/admin/fl
             </p>
           ) : (
             <EditeurAfficheFormateur affectations={affectations} partenaires={logos} evenement={evenementAffiche()} />
+          )}
+        </section>
+      )}
+
+      {vue === "panelistes" && (
+        <section className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm md:p-7">
+          <p className="mb-5 max-w-3xl text-sm text-black/55">
+            Affiche « PANEL » pour annoncer un panéliste du {EVENEMENT.code}, en paysage (publication) ou en story (modèle
+            FODR-5). Les textes sont préremplis et restent modifiables ; rien n&apos;est enregistré.
+          </p>
+          {panelistes.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-black/10 px-4 py-6 text-center text-sm text-black/45">
+              Aucun panéliste pour l&apos;instant. Ajoutez-les dans l&apos;onglet{" "}
+              <Link href="/admin/panelistes" className="font-bold text-primary hover:underline">
+                Panélistes
+              </Link>
+              .
+            </p>
+          ) : (
+            <EditeurAfficheFormateur type="paneliste" affectations={panelistes} partenaires={logos} evenement={evenementAffiche()} />
           )}
         </section>
       )}

@@ -156,6 +156,7 @@ model Admin {
   actions           JournalAction[]
   liens             LienInscription[]
   liensFlasher      LienFlasher[]
+  liensPanelistes   LienPaneliste[]
   invitations       Invitation[]
   createdAt         DateTime          @default(now())
 
@@ -371,4 +372,64 @@ model CoFondateur {
 
   @@index([visible, ordre])
   @@map("cofondateurs")
+}
+
+/// Panélistes et modérateurs du forum (onglet Panélistes ; « Nos panélistes » sur l'accueil et affiches
+/// du Flasher). Photo facultative (initiales sinon), stockée dans Backblaze B2 (dossier panelistes/) et
+/// servie par /api/panelistes/[id]/photo.
+model Paneliste {
+  id             String   @id @default(cuid())
+  nom            String
+  /// Fonction ou organisation (facultative), imprimée sous le nom sur l'affiche
+  fonction       String?
+  /// Courte présentation (facultative)
+  bio            String?
+  /// Intitulé du panel, copié de EVENEMENT.panels (src/lib/site.ts)
+  panel          String
+  /// Édition, ex. « FODR-5 » : seuls les panélistes de l'édition en cours sont sur l'accueil
+  evenement      String
+  moderateur     Boolean  @default(false)
+  /// Contacts pour l'organisation, jamais publiés. Téléphone au format international (+224620000000)
+  telephone      String?
+  email          String?
+  /// Fiche remplie par la personne via un lien, pas encore acceptée par un admin (donc masquée)
+  aValider       Boolean  @default(false)
+  lien           LienPaneliste? @relation(fields: [lienId], references: [id], onDelete: SetNull)
+  lienId         String?
+  visible        Boolean  @default(true)
+  /// Ordre d'affichage dans son panel (croissant)
+  ordre          Int      @default(0)
+  photoCle       String?
+  photoFichierId String?
+  photoType      String?
+  photoLargeur   Int?
+  photoHauteur   Int?
+  photoTaille    Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  /// Une fiche par numéro et par édition
+  @@unique([evenement, telephone])
+  @@index([evenement, visible, ordre])
+  @@map("panelistes")
+}
+
+/// Lien partageable /panelistes/{code} : un panéliste remplit lui-même sa fiche, à valider ensuite.
+model LienPaneliste {
+  id         String      @id @default(cuid())
+  code       String      @unique
+  libelle    String
+  /// Panel imposé ; null : au choix de la personne
+  panel      String?
+  /// Le lien ne vaut que pour cette édition
+  evenement  String
+  actif      Boolean     @default(true)
+  expireLe   DateTime?
+  visites    Int         @default(0)
+  panelistes Paneliste[]
+  creePar    Admin?      @relation(fields: [creeParId], references: [id], onDelete: SetNull)
+  creeParId  String?
+  createdAt  DateTime    @default(now())
+
+  @@map("liens_panelistes")
 }

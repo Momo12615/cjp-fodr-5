@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import QRCode from "qrcode";
 import { ChevronLeft, ChevronRight, Download, Link2, Phone, Search, UserPlus, Users, X } from "lucide-react";
 
+import type { LienAffiche } from "@/components/admin/CarteLien";
 import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
@@ -17,7 +18,7 @@ import { DEPARTEMENTS, EVENEMENT } from "@/lib/site";
 import { formaterTelephone } from "@/lib/telephone";
 
 import { ActionsCandidat } from "./ActionsCandidat";
-import { FenetreInscription, FenetreLiens, type LienAffiche } from "./FenetresCandidats";
+import { FenetreInscription, FenetreLiens } from "./FenetresCandidats";
 
 export const metadata: Metadata = { title: "Candidats" };
 export const instant = false;
@@ -58,7 +59,7 @@ async function chargerLiens(origine: string, maintenant: number): Promise<LienAf
         id: l.id,
         libelle: l.libelle,
         url,
-        formation: l.formation?.titre ?? null,
+        cible: l.formation?.titre ?? "Toutes les formations ouvertes",
         etat: etatLien(l, maintenant),
         expire: l.expireLe ? l.expireLe.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null,
         visites: l.visites,

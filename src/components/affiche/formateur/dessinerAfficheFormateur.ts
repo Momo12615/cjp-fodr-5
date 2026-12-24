@@ -3,9 +3,9 @@
  * dans la charte CJP : fond clair à facettes, hexagones orange ; en-tête CJP / Université de
  * Labé avec l'édition, le nom du forum et son thème ; « FORMATION » ; photo ronde cerclée
  * d'orange ; dates et lieu à gauche, thème de la formation à droite ; nom et fonction sous la
- * photo ; partenaires et site en bas. Dessinée dans le navigateur.
+ * photo ; partenaires et site en bas. Dessinée dans le navigateur. Sert aussi aux panélistes (`type`).
  */
-import { AFFICHE_FORMATEUR } from "@/lib/afficheFormateur";
+import { AFFICHE_FORMATEUR, TYPES_AFFICHE, type TypeAffiche } from "@/lib/afficheFormateur";
 import { couperLignes, grillePartenaires } from "@/lib/affiche";
 import { initiales } from "@/lib/regles-formateurs";
 
@@ -29,7 +29,8 @@ const ENCRE = "#1a1a1a";
 const GRIS = "#5c5c5c";
 
 export type DonneesAfficheFormateur = {
-  /** Thème de la formation (son intitulé) */
+  type: TypeAffiche;
+  /** Intitulé de la formation ou du panel */
   theme: string;
   nom: string;
   fonction: string;
@@ -65,16 +66,16 @@ function entete(ctx: Ctx, r: RessourcesAffiche, e: EvenementAffiche) {
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 }
 
-function titre(ctx: Ctx, r: RessourcesAffiche) {
+function titre(ctx: Ctx, r: RessourcesAffiche, texte: string) {
   ctx.textAlign = "center";
   police(ctx, r, 800, 104, 2);
   ctx.fillStyle = "rgba(0,0,0,0.08)";
-  ctx.fillText("FORMATION", W / 2 + 4, 292 + 5);
+  ctx.fillText(texte, W / 2 + 4, 292 + 5);
   const degrade = ctx.createLinearGradient(0, 210, 0, 292);
   degrade.addColorStop(0, "#ffb300");
   degrade.addColorStop(1, ORANGE);
   ctx.fillStyle = degrade;
-  ctx.fillText("FORMATION", W / 2, 292);
+  ctx.fillText(texte, W / 2, 292);
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
 }
 
@@ -155,7 +156,7 @@ function colonneDroite(ctx: Ctx, r: RessourcesAffiche, d: DonneesAfficheFormateu
   ctx.textAlign = "center";
   ctx.fillStyle = ENCRE;
   police(ctx, r, 800, 40);
-  ctx.fillText("Thème", x, 432);
+  ctx.fillText(TYPES_AFFICHE[d.type].libelleTheme, x, 432);
   ctx.fillStyle = ORANGE;
   rectArrondi(ctx, x - 26, 448, 52, 5, 3);
   ctx.fill();
@@ -174,7 +175,7 @@ function colonneDroite(ctx: Ctx, r: RessourcesAffiche, d: DonneesAfficheFormateu
 
 function identite(ctx: Ctx, r: RessourcesAffiche, d: DonneesAfficheFormateur) {
   ctx.fillStyle = ENCRE;
-  centreQuiTient(ctx, r, d.nom || "Nom du formateur", W / 2, 750, 640, 800, 46, 28);
+  centreQuiTient(ctx, r, d.nom || TYPES_AFFICHE[d.type].nomParDefaut, W / 2, 750, 640, 800, 46, 28);
   if (d.fonction) {
     ctx.fillStyle = GRIS;
     centreQuiTient(ctx, r, d.fonction, W / 2, 792, 640, 600, 30, 20);
@@ -220,7 +221,7 @@ export function dessinerAfficheFormateur(ctx: Ctx, r: RessourcesAffiche, e: Even
   hexagone(ctx, W - 118, 176, 26, "rgba(255,152,0,0.35)");
   hexagone(ctx, 40, 800, 46, "rgba(255,152,0,0.22)");
   entete(ctx, r, e);
-  titre(ctx, r);
+  titre(ctx, r, TYPES_AFFICHE[d.type].titre);
   colonneGauche(ctx, r, e);
   colonneDroite(ctx, r, d);
   photo(ctx, r, d);
