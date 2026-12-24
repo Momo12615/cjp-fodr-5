@@ -4,18 +4,19 @@ import Image from "next/image";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { gsap, useGSAP } from "@/lib/gsap";
-import { PARCOURS } from "@/lib/site";
+import { titreParcours, type EtapeParcours } from "@/lib/regles-parcours";
 
 import { Compteur } from "./Compteur";
 import { Revelation } from "./Revelation";
 
 /**
- * « Quatre éditions » : frise 2023 → 2026 (CJP Magazine). Un onglet par année, avec le
+ * Frise des éditions passées, depuis 2023 : elle s'allonge seule (src/lib/parcours.ts). Un onglet par édition, avec le
  * thème, les chiffres, une citation et trois photos ; la frise se remplit jusqu'à
  * l'année choisie. Flèches gauche/droite pour changer d'année au clavier.
  */
-export function SectionParcours() {
-  const [actif, setActif] = useState(PARCOURS.length - 1);
+export function SectionParcours({ etapes }: { etapes: EtapeParcours[] }) {
+  const [choix, setActif] = useState(etapes.length - 1);
+  const actif = Math.min(choix, etapes.length - 1); // une édition a pu être supprimée entre-temps
   const racine = useRef<HTMLElement>(null);
   const onglets = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -36,15 +37,15 @@ export function SectionParcours() {
     { scope: racine, dependencies: [actif] },
   );
 
-  if (PARCOURS.length === 0) return null;
-  const e = PARCOURS[actif];
-  const progression = PARCOURS.length > 1 ? (actif / (PARCOURS.length - 1)) * 100 : 100;
+  if (etapes.length === 0) return null;
+  const e = etapes[actif];
+  const progression = etapes.length > 1 ? (actif / (etapes.length - 1)) * 100 : 100;
 
   const clavier = (ev: KeyboardEvent) => {
     const pas = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
     if (!pas) return;
     ev.preventDefault();
-    const suivant = (actif + pas + PARCOURS.length) % PARCOURS.length;
+    const suivant = (actif + pas + etapes.length) % etapes.length;
     setActif(suivant);
     onglets.current[suivant]?.focus();
   };
@@ -60,7 +61,7 @@ export function SectionParcours() {
           data-revele
           className="mt-3 text-center text-[2rem] font-extrabold leading-[1.1] tracking-tighter md:text-[3.2rem]"
         >
-          QUATRE ÉDITIONS, <span className="font-light italic text-primary">UNE PROMESSE TENUE</span>
+          <span className="uppercase">{titreParcours(etapes.length)}</span>, <span className="font-light italic text-primary">UNE PROMESSE TENUE</span>
         </h2>
 
         {/* Frise */}
@@ -72,17 +73,17 @@ export function SectionParcours() {
             style={{ width: `${progression}%` }}
           />
           <div role="tablist" aria-label="Éditions du forum" className="relative flex justify-between" onKeyDown={clavier}>
-            {PARCOURS.map((p, i) => {
+            {etapes.map((p, i) => {
               const choisi = i === actif;
               return (
                 <button
-                  key={p.annee}
+                  key={p.code}
                   ref={(el) => {
                     onglets.current[i] = el;
                   }}
                   type="button"
                   role="tab"
-                  id={`parcours-onglet-${p.annee}`}
+                  id={`parcours-onglet-${p.code}`}
                   aria-selected={choisi}
                   aria-controls="parcours-panneau"
                   tabIndex={choisi ? 0 : -1}
@@ -111,10 +112,10 @@ export function SectionParcours() {
         <div
           id="parcours-panneau"
           role="tabpanel"
-          aria-labelledby={`parcours-onglet-${e.annee}`}
-          className="mt-14 grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]"
+          aria-labelledby={`parcours-onglet-${e.code}`}
+          className={`mt-14 grid items-center gap-10 ${e.photos.length > 0 ? "lg:grid-cols-[1fr_1.1fr]" : ""}`}
         >
-          <div key={e.annee} className="parcours-texte">
+          <div key={e.code} className="parcours-texte">
             <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">{e.libelle}</p>
             <p className="mt-2 text-[4.5rem] font-extrabold leading-none tracking-tighter text-primary md:text-[6rem]">
               {e.annee}
@@ -137,7 +138,7 @@ export function SectionParcours() {
             )}
           </div>
 
-          <div key={`photos-${e.annee}`} className="grid grid-cols-2 gap-3">
+          <div key={`photos-${e.code}`} className="grid grid-cols-2 gap-3">
             {e.photos.map((ph, i) => (
               <figure
                 key={ph.image}
@@ -148,6 +149,8 @@ export function SectionParcours() {
                   alt={ph.alt}
                   width={ph.largeur}
                   height={ph.hauteur}
+                  // Photo envoyée depuis l'administration : déjà réduite, servie telle quelle
+                  unoptimized={ph.image.startsWith("/api/")}
                   sizes={i === 0 ? "(min-width: 1024px) 560px, 100vw" : "(min-width: 1024px) 280px, 50vw"}
                   className="h-full w-full object-cover transition duration-700 hover:scale-105"
                 />

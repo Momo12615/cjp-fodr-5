@@ -92,6 +92,9 @@ export function confirmer(options: {
   });
 }
 
+/** Pile vide du rendu serveur : toujours le même tableau, sinon React signale une boucle. */
+const AUCUN: Toast[] = [];
+
 function useToasts(): Toast[] {
   return useSyncExternalStore(
     (f) => {
@@ -99,7 +102,7 @@ function useToasts(): Toast[] {
       return () => abonnes.delete(f);
     },
     () => toasts,
-    () => [],
+    () => AUCUN,
   );
 }
 

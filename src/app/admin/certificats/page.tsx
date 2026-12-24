@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import { MODELE_PAR_DEFAUT, MODELES, type IdModele } from "@/lib/pdf/modeles";
 import { lireReglagesDirect } from "@/lib/reglages";
 import { filtreEligible, formationEnCours } from "@/lib/regles-delivrance";
-import { EVENEMENT } from "@/lib/site";
+import { editionEnCoursDirecte } from "@/lib/editions";
 
 import { BoutonDelivrer, BoutonModele, InterrupteurTelechargements } from "./Commandes";
 
@@ -23,7 +23,7 @@ export default async function PageCertificats() {
   await exigerAdmin();
   await connection();
   const maintenant = new Date();
-  const [reglages, delivres, compteurs, derniere, aDelivrer, dejaDelivres] = await Promise.all([
+  const [reglages, delivres, compteurs, derniere, aDelivrer, dejaDelivres, forum] = await Promise.all([
     lireReglagesDirect(),
     prisma.certificat.count({ where: { revoque: false } }),
     prisma.certificat.aggregate({ _sum: { telechargements: true, verifications: true } }),
@@ -41,17 +41,18 @@ export default async function PageCertificats() {
       },
     }),
     prisma.inscription.groupBy({ by: ["formationId"], where: { certificat: { isNot: null } }, _count: { _all: true } }),
+    editionEnCoursDirecte(),
   ]);
   const delivresPar = new Map(dejaDelivres.map((g) => [g.formationId, g._count._all]));
 
-  // Valeurs de l'aperçu : la prochaine édition, avec un nom d'exemple.
+  // Valeurs de l'aperçu : l'édition en cours, avec un nom d'exemple.
   const exemple = {
     modele: reglages.modeleCertificat,
     nom: "Prénom Nom",
     formation: derniere?.titre ?? "Intitulé de la formation",
-    evenement: EVENEMENT.code,
-    debut: EVENEMENT.debut,
-    fin: EVENEMENT.fin,
+    evenement: forum.code,
+    debut: forum.debut,
+    fin: forum.fin,
   };
   const srcApercu = `/admin/certificats/apercu?${new URLSearchParams(exemple)}`;
   const ids = Object.keys(MODELES) as IdModele[];

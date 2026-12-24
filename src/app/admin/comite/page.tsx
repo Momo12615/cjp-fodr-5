@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus, UsersRound } from "lucide-react";
 
+import { OngletsEditions } from "@/components/admin/OngletsEditions";
 import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { urlPhoto } from "@/lib/comite";
 import { PictoComite } from "@/components/comite/PictoComite";
 import { prisma } from "@/lib/db";
+import { choisirEdition } from "@/lib/editions";
 import { iconePoste, ORDRE_POLES, POLES_COMITE } from "@/lib/organigramme";
 
-import { ActionsMembre, FenetreMembre, type MembreAdmin } from "./Composants";
+import { ActionsMembre, BoutonReprendreComite, FenetreMembre, type MembreAdmin } from "./Composants";
 
 export const metadata: Metadata = { title: "Comité" };
 export const instant = false;
@@ -25,7 +27,15 @@ export default async function PageComite({ searchParams }: PageProps<"/admin/com
   await exigerAdmin();
   const p = await searchParams;
 
+  const [{ enCours, editions, forum }, parEdition] = await Promise.all([
+    choisirEdition(un(p.edition)),
+    prisma.membreComite.groupBy({ by: ["evenement"], _count: { _all: true } }),
+  ]);
+  const nombreDe = new Map(parEdition.map((g) => [g.evenement, g._count._all]));
+  const autres = editions.filter((e) => e.code !== forum.code && nombreDe.has(e.code));
+
   const liste = await prisma.membreComite.findMany({
+    where: { evenement: forum.code },
     orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
     select: { id: true, nom: true, poste: true, pole: true, visible: true, photoCle: true, updatedAt: true },
   });
@@ -34,6 +44,7 @@ export default async function PageComite({ searchParams }: PageProps<"/admin/com
     nom: m.nom,
     poste: m.poste,
     pole: m.pole,
+    evenement: forum.code,
     visible: m.visible,
     photo: urlPhoto(m),
   }));
@@ -46,17 +57,18 @@ export default async function PageComite({ searchParams }: PageProps<"/admin/com
 
   return (
     <div className="flex flex-col gap-6">
+      <OngletsEditions chemin="/admin/comite" editions={editions} choisie={forum.code} enCours={enCours.code} nombres={nombreDe} />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm text-black/55">
             <span className="font-bold text-black">{membres.length}</span> membre{membres.length > 1 ? "s" : ""} ·{" "}
-            <span className="font-bold text-black">{visibles}</span> visible{visibles > 1 ? "s" : ""} sur l&apos;accueil
+            <span className="font-bold text-black">{visibles}</span> visible{visibles > 1 ? "s" : ""} {forum.code === enCours.code ? "sur l'accueil" : `(affichés quand ${forum.code} sera en cours)`}
           </p>
           <p className="text-[12px] text-black/40">
             Un pôle = un étage de l&apos;organigramme de l&apos;accueil, de haut en bas ; les flèches règlent l&apos;ordre dans le pôle.
           </p>
         </div>
-        <Link href="/admin/comite?nouveau=1" scroll={false} className={styles.boutonPrincipal}>
+        <Link href={`/admin/comite?edition=${encodeURIComponent(forum.code)}&nouveau=1`} scroll={false} className={styles.boutonPrincipal}>
           <Plus size={16} /> Ajouter un membre
         </Link>
       </div>
@@ -68,11 +80,14 @@ export default async function PageComite({ searchParams }: PageProps<"/admin/com
           <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-black text-primary">
             <UsersRound size={24} />
           </span>
-          <p className="font-extrabold text-black">Aucun membre du comité</p>
+          <p className="font-extrabold text-black">Aucun membre au comité du {forum.code}</p>
           <p className="max-w-sm text-sm text-black/50">
             Ajoutez le nom, le poste et le pôle de chaque membre (photo facultative) : l&apos;organigramme du comité
             s&apos;affiche sur l&apos;accueil dès qu&apos;il y a un membre visible.
           </p>
+          {autres.map((e) => (
+            <BoutonReprendreComite key={e.code} depuis={e.code} vers={forum.code} nombre={nombreDe.get(e.code) ?? 0} />
+          ))}
         </section>
       ) : (
         <div className="flex flex-col gap-8">
@@ -120,8 +135,8 @@ export default async function PageComite({ searchParams }: PageProps<"/admin/com
         </div>
       )}
 
-      {nouveau && <FenetreMembre />}
-      {aModifier && <FenetreMembre key={aModifier.id} membre={aModifier} />}
+      {nouveau && <FenetreMembre evenement={forum.code} />}
+      {aModifier && <FenetreMembre key={aModifier.id} membre={aModifier} evenement={forum.code} />}
     </div>
   );
 }

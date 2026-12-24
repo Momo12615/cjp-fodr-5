@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Camera, Eye, EyeOff, Pencil, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Camera, Copy, Eye, EyeOff, Pencil, Save, Trash2 } from "lucide-react";
 
 import { Modal } from "@/components/ui/Modal";
 import { confirmer, notifier } from "@/components/ui/Notifications";
@@ -18,18 +18,19 @@ import {
   creerMembre,
   deplacerMembre,
   modifierMembre,
+  reprendreComite,
   supprimerMembre,
   type EtatMembre,
   type SaisieMembre,
 } from "./actions";
 
-export type MembreAdmin = { id: string; nom: string; poste: string; pole: PoleComite; visible: boolean; photo: string | null };
+export type MembreAdmin = { id: string; nom: string; poste: string; pole: PoleComite; evenement: string; visible: boolean; photo: string | null };
 
 /* ---------- Fenêtre ajout / modification ---------- */
 
-export function FenetreMembre({ membre }: { membre?: MembreAdmin }) {
+export function FenetreMembre({ membre, evenement }: { membre?: MembreAdmin; evenement: string }) {
   const router = useRouter();
-  const fermer = () => router.replace("/admin/comite", { scroll: false });
+  const fermer = () => router.replace(`/admin/comite?edition=${encodeURIComponent(evenement)}`, { scroll: false });
   const initiale: SaisieMembre = {
     nom: membre?.nom ?? "",
     poste: membre?.poste ?? "",
@@ -85,11 +86,12 @@ export function FenetreMembre({ membre }: { membre?: MembreAdmin }) {
   return (
     <Modal
       titre={membre ? "Modifier le membre" : "Ajouter un membre du comité"}
-      sousTitre={membre?.nom ?? "Affiché dans « Comité d'organisation » sur l'accueil"}
+      sousTitre={membre?.nom ?? `Comité d'organisation du ${evenement}`}
       onFermer={fermer}
       largeur="max-w-xl"
     >
       <form action={envoyer} key={JSON.stringify(valeurs)} className="flex flex-col gap-5" noValidate>
+        <input type="hidden" name="evenement" value={evenement} />
         {erreurs.general && (
           <p role="alert" className={styles.alerteErreur}>
             {erreurs.general}
@@ -204,6 +206,31 @@ export function FenetreMembre({ membre }: { membre?: MembreAdmin }) {
   );
 }
 
+/** Comité vide : reprendre celui d'une autre édition. */
+export function BoutonReprendreComite({ depuis, vers, nombre }: { depuis: string; vers: string; nombre: number }) {
+  const [enCours, demarrer] = useTransition();
+  return (
+    <button
+      type="button"
+      disabled={enCours}
+      className={styles.boutonSecondaire}
+      onClick={() =>
+        demarrer(async () => {
+          try {
+            const r = await reprendreComite(depuis, vers);
+            if (r.erreur) notifier.erreur("Reprise impossible", r.erreur);
+            else notifier.succes("Comité repris", `Modifiez les fiches du ${vers} : celles du ${depuis} ne changent pas.`);
+          } catch {
+            notifier.erreur("L'opération a échoué", "Vérifiez la connexion et réessayez.");
+          }
+        })
+      }
+    >
+      <Copy size={15} /> {enCours ? "Reprise…" : `Reprendre le comité du ${depuis} (${nombre})`}
+    </button>
+  );
+}
+
 /* ---------- Actions d'une carte ---------- */
 
 const bouton =
@@ -259,7 +286,7 @@ export function ActionsMembre({ m, premier, dernier }: { m: MembreAdmin; premier
       >
         {m.visible ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
-      <Link href={`/admin/comite?modifier=${m.id}`} scroll={false} className={bouton} aria-label={`Modifier ${m.nom}`} title="Modifier">
+      <Link href={`/admin/comite?edition=${encodeURIComponent(m.evenement)}&modifier=${m.id}`} scroll={false} className={bouton} aria-label={`Modifier ${m.nom}`} title="Modifier">
         <Pencil size={15} />
       </Link>
       <button type="button" className={`${bouton} hover:bg-red-50 hover:text-red-600`} disabled={enCours} onClick={supprimer} aria-label={`Supprimer ${m.nom}`} title="Supprimer">

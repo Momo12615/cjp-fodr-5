@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { TAG_COMITE } from "@/lib/comite";
 import { prisma } from "@/lib/db";
+import { editionDuFormulaire, editionParCode } from "@/lib/editions";
 import { journaliser } from "@/lib/journal";
 import { estPoleComite, type PoleComite } from "@/lib/organigramme";
 import { analyserPhoto, type PhotoAnalyse } from "@/lib/photos";
@@ -70,6 +71,15 @@ function rafraichir() {
   revalidatePath("/admin", "layout");
 }
 
+const adresse = (code: string, suite: string) => `/admin/comite?edition=${encodeURIComponent(code)}&${suite}`;
+
+/** Supprime un fichier photo, sauf si la fiche d'une autre édition s'en sert encore (comité repris). */
+async function supprimerPhotoInutilisee(m: { photoCle: string | null; photoFichierId: string | null }) {
+  if (!m.photoCle || !m.photoFichierId) return;
+  if ((await prisma.membreComite.count({ where: { photoCle: m.photoCle } })) > 0) return;
+  await supprimer(m.photoCle, m.photoFichierId).catch(() => undefined);
+}
+
 const ERREUR_STOCKAGE = "La photo n'a pas pu être enregistrée (stockage indisponible). Réessayez.";
 
 export async function creerMembre(_: EtatMembre, formData: FormData): Promise<EtatMembre> {
@@ -90,14 +100,15 @@ export async function creerMembre(_: EtatMembre, formData: FormData): Promise<Et
     }
   }
 
-  const dernier = await prisma.membreComite.aggregate({ _max: { ordre: true } });
+  const { code: evenement } = await editionDuFormulaire(formData);
+  const dernier = await prisma.membreComite.aggregate({ where: { evenement }, _max: { ordre: true } });
   const m = await prisma.membreComite.create({
-    data: { ...donnees(saisie), ordre: (dernier._max.ordre ?? 0) + 1, ...champsPhoto },
+    data: { ...donnees(saisie), evenement, ordre: (dernier._max.ordre ?? 0) + 1, ...champsPhoto },
     select: { id: true },
   });
   await journaliser(admin.id, "COMITE_MEMBRE_AJOUTE", m.id, { nom: saisie.nom, poste: saisie.poste });
   rafraichir();
-  redirect("/admin/comite?ajoute=1");
+  redirect(adresse(evenement, "ajoute=1"));
 }
 
 export async function modifierMembre(id: string, _: EtatMembre, formData: FormData): Promise<EtatMembre> {
@@ -108,7 +119,7 @@ export async function modifierMembre(id: string, _: EtatMembre, formData: FormDa
   if (photo && !photo.analyse.ok) erreurs.photo = photo.analyse.erreur;
   if (Object.keys(erreurs).length) return { erreurs, saisie };
 
-  const ancien = await prisma.membreComite.findUnique({ where: { id }, select: { photoCle: true, photoFichierId: true } });
+  const ancien = await prisma.membreComite.findUnique({ where: { id }, select: { evenement: true, photoCle: true, photoFichierId: true } });
   if (!ancien) return { erreurs: { general: "Ce membre n'existe plus." }, saisie };
 
   const retirer = formData.get("retirerPhoto") === "on";
@@ -126,12 +137,10 @@ export async function modifierMembre(id: string, _: EtatMembre, formData: FormDa
 
   await prisma.membreComite.update({ where: { id }, data: { ...donnees(saisie), ...nouvellePhoto } });
   // L'ancien fichier n'est supprimé qu'une fois la fiche à jour (jamais de photo manquante).
-  if ("photoCle" in nouvellePhoto && ancien.photoCle && ancien.photoFichierId) {
-    await supprimer(ancien.photoCle, ancien.photoFichierId).catch(() => undefined);
-  }
+  if ("photoCle" in nouvellePhoto) await supprimerPhotoInutilisee(ancien);
   await journaliser(admin.id, "COMITE_MEMBRE_MODIFIE", id, { nom: saisie.nom, poste: saisie.poste });
   rafraichir();
-  redirect("/admin/comite?modifie=1");
+  redirect(adresse(ancien.evenement, "modifie=1"));
 }
 
 export async function supprimerMembre(id: string): Promise<{ erreur?: string }> {
@@ -139,7 +148,7 @@ export async function supprimerMembre(id: string): Promise<{ erreur?: string }> 
   const m = await prisma.membreComite.findUnique({ where: { id }, select: { nom: true, photoCle: true, photoFichierId: true } });
   if (!m) return { erreur: "Ce membre n'existe plus." };
   await prisma.membreComite.delete({ where: { id } });
-  if (m.photoCle && m.photoFichierId) await supprimer(m.photoCle, m.photoFichierId).catch(() => undefined);
+  await supprimerPhotoInutilisee(m);
   await journaliser(admin.id, "COMITE_MEMBRE_SUPPRIME", id, { nom: m.nom });
   rafraichir();
   return {};
@@ -155,11 +164,11 @@ export async function basculerVisibiliteMembre(id: string, visible: boolean): Pr
 /** Échange la place d'un membre avec son voisin du même pôle (sens -1 : vers le début). Sans transaction interactive. */
 export async function deplacerMembre(id: string, sens: -1 | 1): Promise<void> {
   await exigerAdmin();
-  const membre = await prisma.membreComite.findUnique({ where: { id }, select: { pole: true } });
+  const membre = await prisma.membreComite.findUnique({ where: { id }, select: { pole: true, evenement: true } });
   if (!membre) return;
-  // L'ordre compte à l'intérieur d'un pôle (un étage de l'organigramme).
+  // L'ordre compte à l'intérieur d'un pôle (un étage de l'organigramme), pour une édition.
   const tous = await prisma.membreComite.findMany({
-    where: { pole: membre.pole },
+    where: membre,
     orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
     select: { id: true },
   });
@@ -170,4 +179,23 @@ export async function deplacerMembre(id: string, sens: -1 | 1): Promise<void> {
   // Renumérote tout en un seul lot : l'ordre reste propre même après des suppressions.
   await prisma.$transaction(tous.map((m, rang) => prisma.membreComite.update({ where: { id: m.id }, data: { ordre: rang + 1 } })));
   rafraichir();
+}
+
+/**
+ * Reprend le comité d'une autre édition (postes, ordre, photos), quand celui de `vers` est encore
+ * vide. Les fiches sont indépendantes ensuite ; seuls les fichiers photo sont partagés.
+ */
+export async function reprendreComite(depuis: string, vers: string): Promise<{ erreur?: string }> {
+  const admin = await exigerAdmin();
+  if (!(await editionParCode(vers))) return { erreur: "Cette édition n'existe plus." };
+  if ((await prisma.membreComite.count({ where: { evenement: vers } })) > 0) return { erreur: `Le comité du ${vers} a déjà des membres.` };
+  const membres = await prisma.membreComite.findMany({
+    where: { evenement: depuis },
+    omit: { id: true, evenement: true, createdAt: true, updatedAt: true },
+  });
+  if (membres.length === 0) return { erreur: `Aucun membre au ${depuis}.` };
+  await prisma.membreComite.createMany({ data: membres.map((m) => ({ ...m, evenement: vers })) });
+  await journaliser(admin.id, "COMITE_REPRIS", null, { titre: `${depuis} → ${vers}`, membres: membres.length });
+  rafraichir();
+  return {};
 }

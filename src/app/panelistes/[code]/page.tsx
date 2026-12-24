@@ -6,7 +6,6 @@ import { Cadre, heureRequete, Indisponible } from "@/app/inscription/PageInscrip
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { trouverLienPaneliste } from "@/lib/liensPanelistes";
-import { EVENEMENT } from "@/lib/site";
 
 import { FormulairePaneliste } from "./FormulairePaneliste";
 
@@ -24,9 +23,10 @@ export default async function FichePaneliste({ params }: PageProps<"/panelistes/
   if (!lien) {
     return <Indisponible titre="Lien indisponible" texte="Ce lien n'est plus valide. Demandez un nouveau lien aux organisateurs." />;
   }
+  const { forum } = lien;
   // Compteur de visites, après l'envoi de la réponse.
   after(() => prisma.lienPaneliste.update({ where: { id: lien.id }, data: { visites: { increment: 1 } } }).catch(() => undefined));
-  const periode = formaterPeriode(new Date(`${EVENEMENT.debut}T00:00:00Z`), new Date(`${EVENEMENT.fin}T00:00:00Z`));
+  const periode = formaterPeriode(new Date(`${forum.debut}T00:00:00Z`), new Date(`${forum.fin}T00:00:00Z`));
 
   return (
     <Cadre>
@@ -37,7 +37,7 @@ export default async function FichePaneliste({ params }: PageProps<"/panelistes/
         />
         <div className="relative">
           <p className="text-[11px] font-semibold uppercase tracking-[0.4em] text-primary">
-            {EVENEMENT.code} · {EVENEMENT.edition}
+            {forum.code} · {forum.edition}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.1] tracking-tighter md:text-[2.4rem]">
             FICHE <span className="font-light italic text-primary">PANÉLISTE</span>
@@ -50,13 +50,13 @@ export default async function FichePaneliste({ params }: PageProps<"/panelistes/
               <CalendarDays size={14} className="text-primary" /> {periode}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin size={14} className="text-primary" /> {EVENEMENT.lieu}
+              <MapPin size={14} className="text-primary" /> {forum.lieu}
             </span>
           </p>
         </div>
       </section>
       <div className="relative rounded-b-2xl border border-t-0 border-gray-200 bg-white p-6 shadow-sm md:p-10">
-        <FormulairePaneliste code={code} panels={EVENEMENT.panels} panelImpose={lien.panel} />
+        <FormulairePaneliste code={code} panels={forum.panels} panelImpose={lien.panel} />
       </div>
     </Cadre>
   );

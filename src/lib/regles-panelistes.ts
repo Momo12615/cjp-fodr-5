@@ -67,7 +67,7 @@ export type GroupePanel<T> = { evenement: string; panel: string; membres: T[] };
 
 /**
  * Regroupe par édition et par panel, sans changer l'ordre des membres : l'édition en cours d'abord,
- * dans l'ordre de ses panels (un intitulé retiré de site.ts passe à la fin), puis les autres éditions.
+ * dans l'ordre de ses panels (un intitulé retiré du programme passe à la fin), puis les autres éditions.
  */
 export function grouperParPanel<T extends { evenement: string; panel: string }>(
   liste: T[],

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import QRCode from "qrcode";
 import { Link2, Mail, Mic, Phone, Plus } from "lucide-react";
 
+import { OngletsEditions } from "@/components/admin/OngletsEditions";
 import type { LienAffiche } from "@/components/admin/CarteLien";
 import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
@@ -13,8 +14,9 @@ import { prisma } from "@/lib/db";
 import { etatLien, messagePaneliste } from "@/lib/liens";
 import { origineSite } from "@/lib/origine";
 import { urlPhotoPaneliste } from "@/lib/panelistes";
+import type { Edition } from "@/lib/regles-editions";
 import { grouperParPanel } from "@/lib/regles-panelistes";
-import { EVENEMENT } from "@/lib/site";
+import { choisirEdition } from "@/lib/editions";
 import { formaterTelephone } from "@/lib/telephone";
 
 import { AvatarInitiales } from "../formateurs/Composants";
@@ -30,19 +32,19 @@ function un(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
 }
 
-/** Liens de l'édition en cours, avec leurs adresses, messages de partage et QR codes. */
-async function chargerLiens(): Promise<LienAffiche[]> {
+/** Liens de l'édition choisie, avec leurs adresses, messages de partage et QR codes. */
+async function chargerLiens(forum: Edition): Promise<LienAffiche[]> {
   await connection();
   const maintenant = Date.now();
   const [origine, liens] = await Promise.all([
     origineSite(),
     prisma.lienPaneliste.findMany({
-      where: { evenement: EVENEMENT.code },
+      where: { evenement: forum.code },
       orderBy: { createdAt: "desc" },
       select: { id: true, code: true, libelle: true, panel: true, actif: true, expireLe: true, visites: true, _count: { select: { panelistes: true } } },
     }),
   ]);
-  const periode = formaterPeriode(new Date(`${EVENEMENT.debut}T00:00:00Z`), new Date(`${EVENEMENT.fin}T00:00:00Z`));
+  const periode = formaterPeriode(new Date(`${forum.debut}T00:00:00Z`), new Date(`${forum.fin}T00:00:00Z`));
   return Promise.all(
     liens.map(async (l) => {
       const url = `${origine}/panelistes/${l.code}`;
@@ -55,7 +57,7 @@ async function chargerLiens(): Promise<LienAffiche[]> {
         expire: l.expireLe ? l.expireLe.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : null,
         visites: l.visites,
         inscriptions: l._count.panelistes,
-        message: messagePaneliste(url, { code: EVENEMENT.code, periode, lieu: EVENEMENT.lieu }, l.panel),
+        message: messagePaneliste(url, { code: forum.code, periode, lieu: forum.lieu }, l.panel),
         qrSvg: await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" }),
       };
     }),
@@ -66,7 +68,15 @@ export default async function PagePanelistes({ searchParams }: PageProps<"/admin
   await exigerAdmin();
   const p = await searchParams;
 
+  const [{ enCours, editions, forum }, parEdition] = await Promise.all([
+    choisirEdition(un(p.edition)),
+    prisma.paneliste.groupBy({ by: ["evenement"], _count: { _all: true } }),
+  ]);
+  const nombreDe = new Map(parEdition.map((g) => [g.evenement, g._count._all]));
+  const adresse = (suite: string) => `/admin/panelistes?edition=${encodeURIComponent(forum.code)}&${suite}`;
+
   const liste = await prisma.paneliste.findMany({
+    where: { evenement: forum.code },
     orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
     select: { id: true, nom: true, fonction: true, bio: true, panel: true, evenement: true, moderateur: true, telephone: true, email: true, aValider: true, visible: true, photoCle: true, updatedAt: true },
   });
@@ -76,11 +86,11 @@ export default async function PagePanelistes({ searchParams }: PageProps<"/admin
     email: x.email ?? "",
     photo: urlPhotoPaneliste({ id: x.id, photoCle, updatedAt }),
   }));
-  const groupes = grouperParPanel(panelistes, EVENEMENT);
-  const visibles = panelistes.filter((x) => x.visible && x.evenement === EVENEMENT.code).length;
+  const groupes = grouperParPanel(panelistes, forum);
+  const visibles = panelistes.filter((x) => x.visible).length;
 
   const aValider = panelistes.filter((x) => x.aValider).length;
-  const liens = un(p.liens) === "1" ? await chargerLiens() : null;
+  const liens = un(p.liens) === "1" ? await chargerLiens(forum) : null;
 
   const nouveau = un(p.nouveau) === "1";
   const aModifier = panelistes.find((x) => x.id === un(p.modifier));
@@ -88,15 +98,17 @@ export default async function PagePanelistes({ searchParams }: PageProps<"/admin
 
   return (
     <div className="flex flex-col gap-6">
+      <OngletsEditions chemin="/admin/panelistes" editions={editions} choisie={forum.code} enCours={enCours.code} nombres={nombreDe} />
+
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-sm text-black/55">
             <span className="font-bold text-black">{panelistes.length}</span> panéliste{panelistes.length > 1 ? "s" : ""} ·{" "}
-            <span className="font-bold text-black">{visibles}</span> visible{visibles > 1 ? "s" : ""} sur l&apos;accueil
+            <span className="font-bold text-black">{visibles}</span> visible{visibles > 1 ? "s" : ""} {forum.code === enCours.code ? "sur l'accueil" : `(affichés quand ${forum.code} sera en cours)`}
             {aValider > 0 && <span className="font-bold text-orange-700"> · {aValider} à valider</span>}
           </p>
           <p className="text-[12px] text-black/40">
-            Affichés par panel dans « Nos panélistes » ({EVENEMENT.code}) ; les flèches règlent l&apos;ordre dans le panel. Affiches :{" "}
+            Affichés par panel dans « Nos panélistes » ({forum.code}) ; les flèches règlent l&apos;ordre dans le panel. Affiches :{" "}
             <Link href="/admin/flasher?vue=panelistes" className="font-bold text-primary hover:underline">
               Flasher
             </Link>
@@ -104,10 +116,10 @@ export default async function PagePanelistes({ searchParams }: PageProps<"/admin
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href="/admin/panelistes?liens=1" scroll={false} className={styles.boutonSecondaire}>
+          <Link href={adresse("liens=1")} scroll={false} className={styles.boutonSecondaire}>
             <Link2 size={15} /> Lien d&apos;inscription
           </Link>
-          <Link href="/admin/panelistes?nouveau=1" scroll={false} className={styles.boutonPrincipal}>
+          <Link href={adresse("nouveau=1")} scroll={false} className={styles.boutonPrincipal}>
             <Plus size={16} /> Ajouter un panéliste
           </Link>
         </div>
@@ -133,7 +145,7 @@ export default async function PagePanelistes({ searchParams }: PageProps<"/admin
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-primary">{g.evenement}</p>
             <h2 className="font-extrabold text-black">{g.panel}</h2>
-            {g.evenement === EVENEMENT.code && !EVENEMENT.panels.includes(g.panel) && (
+            {!forum.panels.includes(g.panel) && (
               <p className="text-[12px] text-orange-700">Ce panel ne figure plus dans le programme : modifiez les fiches pour en choisir un autre.</p>
             )}
           </div>
@@ -190,9 +202,9 @@ export default async function PagePanelistes({ searchParams }: PageProps<"/admin
         </section>
       ))}
 
-      {liens && <FenetreLiensPanelistes liens={liens} panels={EVENEMENT.panels} lienCree={un(p.lienCree) === "1"} />}
-      {nouveau && <FenetrePaneliste panels={EVENEMENT.panels} />}
-      {aModifier && <FenetrePaneliste key={aModifier.id} paneliste={aModifier} panels={EVENEMENT.panels} />}
+      {liens && <FenetreLiensPanelistes liens={liens} forum={forum} lienCree={un(p.lienCree) === "1"} />}
+      {nouveau && <FenetrePaneliste forum={forum} />}
+      {aModifier && <FenetrePaneliste key={aModifier.id} paneliste={aModifier} forum={forum} />}
     </div>
   );
 }

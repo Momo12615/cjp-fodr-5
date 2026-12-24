@@ -11,10 +11,11 @@ import { exigerAdmin } from "@/lib/auth/dal";
 import { LICENCES, nomComplet, PAR_PAGE, SEXES, whereCandidats, type FiltresCandidats } from "@/lib/candidats";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { editionEnCoursDirecte } from "@/lib/editions";
 import { formationsAuChoix } from "@/lib/inscriptions";
 import { etatLien, messagePartage } from "@/lib/liens";
 import { origineSite } from "@/lib/origine";
-import { DEPARTEMENTS, EVENEMENT } from "@/lib/site";
+import { DEPARTEMENTS } from "@/lib/site";
 import { formaterTelephone } from "@/lib/telephone";
 
 import { ActionsCandidat } from "./ActionsCandidat";
@@ -49,9 +50,10 @@ async function chargerLiens(origine: string, maintenant: number): Promise<LienAf
       _count: { select: { inscriptions: true } },
     },
   });
-  const debut = new Date(`${EVENEMENT.debut}T00:00:00Z`);
-  const fin = new Date(`${EVENEMENT.fin}T00:00:00Z`);
-  const evenement = { code: EVENEMENT.code, periode: formaterPeriode(debut, fin), lieu: EVENEMENT.lieu };
+  const forum = await editionEnCoursDirecte();
+  const debut = new Date(`${forum.debut}T00:00:00Z`);
+  const fin = new Date(`${forum.fin}T00:00:00Z`);
+  const evenement = { code: forum.code, periode: formaterPeriode(debut, fin), lieu: forum.lieu };
   return Promise.all(
     liens.map(async (l) => {
       const url = `${origine}/inscription/${l.code}`;

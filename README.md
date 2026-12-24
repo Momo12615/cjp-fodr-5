@@ -56,6 +56,16 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
 - **Contrôle d'accès** : `src/proxy.ts` redirige vers `/connexion` en l'absence de cookie.
   La vraie vérification est faite dans chaque page et chaque action, via
   `src/lib/auth/dal.ts`.
+- **Éditions** : chaque FODR a son code, son thème, ses dates, son lieu et ses panels. Une seule est « en
+  cours » (réglage unique `reglages.editionId`) : accueil, compte à rebours, inscriptions, « Nos
+  panélistes », comité, pied de page et textes des affiches la suivent. Les autres se préparent sans être visibles :
+  leurs formations ne sont pas proposées au public, mais leurs liens d'inscription de panélistes fonctionnent
+  déjà. Renommer un panel met à jour les fiches et les liens. Le code ne change plus, et l'édition ne se
+  supprime plus, dès que des données la portent. Lecture : `src/lib/editions.ts` (cache `edition-en-cours`).
+  **Notre parcours** : une édition s'ajoute seule à la frise de l'accueil (titre, nombre d'éditions et pied de
+  page compris) le lendemain de son dernier jour, avec son thème, ses inscrits, formations et panels ; bouton
+  « Bilan » : participants, citation et 3 photos (`editions/` dans B2). 2023–2026 : `PARCOURS` dans `site.ts`.
+  Restent dans le code : décors « FODR-5 » des affiches et du certificat, galerie et chiffres (`site.ts`).
 - **Formations** : création, modification, ouverture et fermeture des inscriptions,
   suppression (refusée s'il y a des inscrits). Un même intitulé peut resservir à une autre date
   (ex. FODR-4 puis FODR-5). Titre, dates et événement sont figés sur chaque certificat à la
@@ -67,11 +77,11 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   comme celle du comité : réduite dans le navigateur, revérifiée, stockée dans Backblaze B2 (dossier
   `formateurs/`) et servie par `/api/formateurs/[id]/photo`.
   Une formation peut avoir plusieurs formateurs (cases à cocher dans le formulaire de la formation).
-- **Panélistes** : nom, panel (liste `EVENEMENT.panels` de `src/lib/site.ts`), case « Modère ce panel »,
+- **Panélistes** : nom, panel (liste de l'édition), case « Modère ce panel »,
   fonction, courte présentation et photo facultatives, ordre dans le panel, masquage. Chaque fiche garde
   son édition (`EVENEMENT.code`) : seuls les panélistes de l'édition en cours sont affichés, par panel, dans
   « Nos panélistes » sur l'accueil (cache `panelistes-publics`). L'intitulé du panel est copié sur la fiche :
-  s'il change dans `site.ts`, l'onglet signale les fiches à mettre à jour. Photos dans Backblaze B2 (dossier
+  s'il est retiré de l'édition, l'onglet signale les fiches à mettre à jour. Photos dans Backblaze B2 (dossier
   `panelistes/`), servies par `/api/panelistes/[id]/photo`.
   **Lien d'inscription** : `/panelistes/<code>`, pour un panel ou au choix, expiration facultative,
   désactivable, avec compteurs, message WhatsApp et QR code. La personne remplit sa fiche (téléphone
@@ -96,7 +106,8 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   `/api/partenaires/[id]/logo`. Variables : `BACKBLAZE_keyID`, `BACKBLAZE_applicationKey`,
   `BACKBLAZE_BUCKET_ID`, `BACKBLAZE_BUCKET_NAME` (clé limitée à ce bucket, lecture et écriture).
   L'accueil est mis à jour aussitôt (étiquette de cache `partenaires-publics`).
-- **Comité** : membres du comité d'organisation (nom, poste, pôle, photo facultative), avec ordre
+- **Comité** : un comité par édition (celui d'une autre édition peut être repris d'un clic, photos comprises) ;
+  l'accueil montre celui de l'édition en cours. Membres du comité d'organisation (nom, poste, pôle, photo facultative), avec ordre
   d'affichage dans chaque pôle, masquage, modification et suppression. Sur l'accueil, la section
   « Comité d'organisation » est un **organigramme** d'après l'affiche du comité : un étage par pôle
   (Direction, Organisation et communication, Formations, Ressources humaines et trésorerie, Autres),
@@ -155,7 +166,7 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   grand titre FODR-5, photo aux coins coupés) et « Magazine » (clair, photo pleine largeur).
   Un fichier par modèle dans `src/components/affiche/modeles/`, outils communs dans
   `src/components/affiche/outils.ts`. Tous portent la police Outfit, les logos du CJP et de
-  l'Université de Labé, dates et lieu de `EVENEMENT` (`src/lib/site.ts`), logos des **partenaires
+  l'Université de Labé, dates et lieu de l'édition en cours, logos des **partenaires
   visibles** (onglet Partenaires) ; la section est omise s'il n'y en a aucun.
 - Au-delà de 16 partenaires visibles (`SEUIL_COMPACT`), mise en page **compacte** automatique :
   photo et titres réduits, grille des logos resserrée (40 logos et plus restent lisibles).
@@ -191,7 +202,7 @@ titre, l'intitulé du panel et la pastille « Panéliste », « Modérateur » o
 
 Dans **Flasher → Affiches des partenaires** : une affiche « Partenaire » (PNG) pour chaque partenaire (même
 masqué sur l'accueil), d'après l'affiche partenaire du FODR-4, avec les informations de l'édition en cours
-(`EVENEMENT` dans `src/lib/site.ts`) : nom du forum, « 5ème ÉDITION 2027 », thème, un jour par date, lieu,
+(onglet Éditions) : nom du forum, « 5ème ÉDITION 2027 », thème, un jour par date, lieu,
 activités (Panels, Formations, Hackathon, Présentation de projets), filigrane « #FODR-5 ». Le logo vient de
 l'onglet Partenaires. Titre (« Partenaire », « Sponsor officiel »…), jours, lieu et contacts (e-mail,
 téléphone, préremplis par `CONTACTS_AFFICHE` dans `src/lib/site.ts` ; vidés, l'adresse du site) sont
@@ -229,7 +240,7 @@ de défilement. Ces réglages n'ont pas été repris, car ils gênent l'accessib
 
 L'accueil (`/`) affiche un nuage de particules Three.js (`src/components/accueil/ParticulesTexte.tsx`,
 avec `particules/formes.ts`, `particules/shaders.ts`, `particules/signaux.ts`), animé avec GSAP :
-- **Formes, en boucle** : CJP → FODR-5 → logo officiel → les deux portraits → CJP… La légende du haut change
+- **Formes, en boucle** : CJP → code de l'édition → logo officiel → les deux portraits → CJP… La légende du haut change
   avec chaque forme (texte brouillé avec ScrambleText).
 - **Portraits** :
   - les particules se placent selon le contraste local de la photo (traits du visage, silhouette) et prennent
@@ -268,7 +279,7 @@ Dans l'ordre :
   pause de l'animation ;
 - « Comment ça marche » ;
 - bandeau « Vérifiez un certificat » (recruteurs) ;
-- prochaine édition (`#evenement`) : FODR-5, du 7 au 8 mai 2027 à l'Université de Labé, avec compte à
+- édition en cours (`#evenement`) : FODR-5, du 7 au 8 mai 2027 à l'Université de Labé, avec compte à
   rebours, puis les formations au programme (cartes lues dans la base, ou « programme annoncé ici ») ; une
   puce « J-n » rappelle l'événement sous la recherche ;
 - « Nos panélistes » (`#panelistes`) : intervenants de l'édition, groupés par panel ;
@@ -288,7 +299,7 @@ Les textes et chiffres des sections parcours, impact et projets viennent de la v
 2023–2026 » (`assets/`) ; ils se modifient dans `site.ts` (`PARCOURS`, `IMPACT`, `PROJETS_ETUDIANTS`,
 `TEMOIGNAGE_ALUMNI`, `CHIFFRES_CLES`).
 
-Le contenu éditable est réuni dans **`src/lib/site.ts`** : événement (`EVENEMENT` : code, dates, lieu, thème, panels),
+Le contenu éditable est réuni dans **`src/lib/site.ts`** : édition de secours (`EVENEMENT`, voir l'onglet Éditions),
 édition précédente, contacts (e-mail, téléphone, WhatsApp), réseaux, site officiel, hébergeur, noms et rôles
 des portraits, photos du CJP, noms et liens des partenaires. **Un champ vide n'est pas affiché** :
 les sections partenaires et formateurs restent masquées tant qu'elles sont vides.

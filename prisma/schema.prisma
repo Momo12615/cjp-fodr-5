@@ -191,6 +191,52 @@ model JournalAction {
   @@map("journal_actions")
 }
 
+/// Édition du forum (FODR-5, FODR-6…), gérée dans l'onglet Éditions. Les formations, panélistes,
+/// membres du comité et certificats portent son code en texte (« evenement »).
+model Edition {
+  id        String     @id @default(cuid())
+  /// Ex. « FODR-6 »
+  code      String     @unique
+  /// Ex. « 6ème édition »
+  edition   String
+  nom       String
+  theme     String
+  sousTheme String     @default("")
+  /// Intitulés des panels, dans l'ordre d'affichage
+  panels    String[]
+  debut     DateTime   @db.Date
+  fin       DateTime   @db.Date
+  lieu      String
+  /// Bilan, affiché dans « Notre parcours » après le dernier jour (tout est facultatif)
+  participants   Int?
+  citation       String  @default("")
+  citationAuteur String  @default("")
+  photos    PhotoEdition[]
+  reglages  Reglages[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("editions")
+}
+
+/// Photo du bilan d'une édition (3 au plus), stockée dans Backblaze B2 (dossier editions/) et servie
+/// par /api/editions/photos/[id].
+model PhotoEdition {
+  id             String   @id @default(cuid())
+  edition        Edition  @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  editionId      String
+  photoCle       String
+  photoFichierId String
+  photoType      String
+  photoLargeur   Int
+  photoHauteur   Int
+  photoTaille    Int
+  createdAt      DateTime @default(now())
+
+  @@index([editionId, createdAt])
+  @@map("photos_editions")
+}
+
 /// Réglages globaux de la plateforme : une seule ligne (id = "global").
 model Reglages {
   id                     String   @id @default("global")
@@ -198,6 +244,9 @@ model Reglages {
   modeleCertificat       String   @default("classique")
   /// Téléchargement des certificats depuis l'accueil et la page de vérification
   telechargementsOuverts Boolean  @default(true)
+  /// Édition affichée sur le site (une seule à la fois) ; null : celle de src/lib/site.ts
+  edition                Edition? @relation(fields: [editionId], references: [id], onDelete: Restrict)
+  editionId              String?
   updatedAt              DateTime @updatedAt
 
   @@map("reglages")
@@ -304,8 +353,11 @@ model MembreComite {
   poste          String
   pole           PoleComite @default(AUTRE)
   visible        Boolean    @default(true)
+  /// Édition, ex. « FODR-5 » : l'accueil montre le comité de l'édition en cours
+  evenement      String
   /// Ordre d'affichage dans son pôle (croissant)
   ordre          Int        @default(0)
+  /// Le même fichier peut servir à plusieurs éditions (comité repris) : supprimé avec la dernière fiche
   photoCle       String?
   photoFichierId String?
   photoType      String?
@@ -315,7 +367,7 @@ model MembreComite {
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
 
-  @@index([visible, pole, ordre])
+  @@index([evenement, visible, ordre])
   @@map("membres_comite")
 }
 

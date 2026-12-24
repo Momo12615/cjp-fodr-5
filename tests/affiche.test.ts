@@ -18,6 +18,7 @@ import {
   MODELES_AFFICHE,
   type ModeleAffiche,
 } from "../src/lib/affiche";
+import { EVENEMENT } from "../src/lib/site";
 
 // Mesure simple : 10 px par caractère
 const mesurer = (t: string) => t.length * 10;
@@ -175,7 +176,7 @@ describe("dates et textes", () => {
   });
 
   it("site sans protocole", () => {
-    expect(evenementAffiche().site).toBe("www.club-jp.com");
+    expect(evenementAffiche(EVENEMENT).site).toBe("www.club-jp.com");
   });
 
   it("nom de fichier lisible", () => {

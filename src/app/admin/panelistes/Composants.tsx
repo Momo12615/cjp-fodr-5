@@ -41,9 +41,10 @@ export type PanelisteAdmin = {
 
 /* ---------- Fenêtre ajout / modification ---------- */
 
-export function FenetrePaneliste({ paneliste, panels }: { paneliste?: PanelisteAdmin; panels: string[] }) {
+export function FenetrePaneliste({ paneliste, forum }: { paneliste?: PanelisteAdmin; forum: { code: string; panels: string[] } }) {
+  const { panels } = forum;
   const router = useRouter();
-  const fermer = () => router.replace("/admin/panelistes", { scroll: false });
+  const fermer = () => router.replace(`/admin/panelistes?edition=${encodeURIComponent(forum.code)}`, { scroll: false });
   const initiale: SaisiePaneliste = {
     nom: paneliste?.nom ?? "",
     panel: paneliste?.panel ?? "",
@@ -54,7 +55,7 @@ export function FenetrePaneliste({ paneliste, panels }: { paneliste?: PanelisteA
     email: paneliste?.email ?? "",
     visible: paneliste?.visible ?? true,
   };
-  // Panel enregistré mais absent de la liste (intitulé modifié, ancienne édition) : il reste proposé.
+  // Panel enregistré mais retiré du programme : il reste proposé.
   const choixPanels = paneliste && !panels.includes(paneliste.panel) ? [...panels, paneliste.panel] : panels;
   const action = paneliste ? modifierPaneliste.bind(null, paneliste.id) : creerPaneliste;
   const [etat, envoyer, enCours] = useActionState<EtatPaneliste, FormData>(action, { saisie: initiale });
@@ -104,11 +105,12 @@ export function FenetrePaneliste({ paneliste, panels }: { paneliste?: PanelisteA
   return (
     <Modal
       titre={paneliste ? "Modifier le panéliste" : "Ajouter un panéliste"}
-      sousTitre={paneliste?.nom ?? "Affiché dans « Nos panélistes » sur l'accueil"}
+      sousTitre={paneliste?.nom ?? `Panéliste du ${forum.code}`}
       onFermer={fermer}
       largeur="max-w-xl"
     >
       <form action={envoyer} key={JSON.stringify(valeurs)} className="flex flex-col gap-5" noValidate>
+        <input type="hidden" name="evenement" value={forum.code} />
         {erreurs.general && (
           <p role="alert" className={styles.alerteErreur}>
             {erreurs.general}
@@ -322,7 +324,7 @@ export function ActionsPaneliste({ f, premier, dernier }: { f: PanelisteAdmin; p
       >
         {f.aValider ? <Check size={18} className="text-green-600" /> : f.visible ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
-      <Link href={`/admin/panelistes?modifier=${f.id}`} scroll={false} className={bouton} aria-label={`Modifier ${f.nom}`} title="Modifier">
+      <Link href={`/admin/panelistes?edition=${encodeURIComponent(f.evenement)}&modifier=${f.id}`} scroll={false} className={bouton} aria-label={`Modifier ${f.nom}`} title="Modifier">
         <Pencil size={15} />
       </Link>
       <button type="button" className={`${bouton} hover:bg-red-50 hover:text-red-600`} disabled={enCours} onClick={supprimer} aria-label={`Supprimer ${f.nom}`} title="Supprimer">

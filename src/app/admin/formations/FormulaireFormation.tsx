@@ -29,6 +29,7 @@ export function FormulaireFormation({
   initiale = VIDE,
   formateurs = [],
   formateursChoisis = [],
+  editions = [],
   certificats = 0,
   libelleBouton,
   messageInitial,
@@ -37,6 +38,8 @@ export function FormulaireFormation({
   initiale?: SaisieFormation;
   formateurs?: FormateurChoix[];
   formateursChoisis?: string[];
+  /** Codes des éditions, proposés dans le champ « Événement ». */
+  editions?: string[];
   /** Certificats déjà délivrés pour cette formation (modification seulement). */
   certificats?: number;
   libelleBouton: string;
@@ -116,8 +119,13 @@ export function FormulaireFormation({
         {champ("dateFin", "Date de fin", { type: "date", required: true })}
       </div>
 
+      <datalist id="editions-forum">
+        {editions.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
       <div className="grid gap-6 sm:grid-cols-3">
-        {champ("evenement", "Événement (facultatif)", { maxLength: 40, placeholder: "Ex. FODR-4" })}
+        {champ("evenement", "Événement (facultatif)", { maxLength: 40, placeholder: "Ex. FODR-6", list: "editions-forum" })}
         {champ("lieu", "Lieu (facultatif)", { maxLength: 120, placeholder: "Ex. Université de Labé" })}
         {champ("capacite", "Places (facultatif)", { type: "number", min: 1, max: 10000, inputMode: "numeric", placeholder: "Illimité" })}
       </div>

@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import type { DonneesInscription, ErreursInscription } from "./candidats";
 import { formaterPeriode } from "./dates";
 import { prisma } from "./db";
+import { codesHorsEdition, filtreFormationsPubliques } from "./editions";
 
 export type ResultatInscription =
   | {
@@ -46,6 +47,8 @@ export async function enregistrerInscription(
   d: DonneesInscription,
   options: { lienId?: string | null; origine: "admin" | "public" },
 ): Promise<ResultatInscription> {
+  // Public : une formation d'une autre édition (préparée ou passée) n'est pas proposée.
+  const horsEdition = options.origine === "public" ? await codesHorsEdition() : [];
   try {
     return await prisma.$transaction(
       async (tx) => {
@@ -64,7 +67,7 @@ export async function enregistrerInscription(
         });
         if (!formation) throw new Refus({ formationId: "Cette formation n'existe plus." });
         const publique = options.origine === "public";
-        if (publique && !formation.inscriptionsOuvertes) {
+        if (publique && (!formation.inscriptionsOuvertes || horsEdition.includes(formation.evenement ?? ""))) {
           throw new Refus({ formationId: "Les inscriptions à cette formation sont fermées." });
         }
 
@@ -149,12 +152,12 @@ export type FormationAuChoix = {
 
 /**
  * Formations proposées dans un formulaire, avec les places restantes.
- * Public : seulement celles ouvertes aux inscriptions. Admin : toutes, les plus récentes d'abord.
+ * Public : seulement celles de l'édition en cours ouvertes aux inscriptions. Admin : toutes, les plus récentes d'abord.
  */
 export async function formationsAuChoix(ouvertesSeulement: boolean): Promise<FormationAuChoix[]> {
   const [formations, occupees] = await Promise.all([
     prisma.formation.findMany({
-      where: ouvertesSeulement ? { inscriptionsOuvertes: true } : {},
+      where: ouvertesSeulement ? { inscriptionsOuvertes: true, ...(await filtreFormationsPubliques()) } : {},
       orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
       select: { id: true, titre: true, dateDebut: true, dateFin: true, evenement: true, capacite: true },
     }),

@@ -6,6 +6,9 @@
  * et Footer). Complétez les champs vides quand vous avez l'information.
  */
 
+import type { Edition } from "./regles-editions";
+import type { EtapeParcours } from "./regles-parcours";
+
 export type Lien = { libelle: string; url: string };
 
 /** Contacts publics. Laissés vides : rien n'est affiché. */
@@ -28,10 +31,11 @@ export const SITE_OFFICIEL = "https://www.club-jp.com";
 export const HEBERGEUR = "";
 
 /**
- * Prochaine édition du forum : compte à rebours et section dédiée de l'accueil.
- * Nom, thème et panels : banderole du forum et CJP Magazine 2023–2026.
+ * Édition FODR-5. Les éditions se gèrent dans Administration → Éditions (src/lib/editions.ts) : ces
+ * valeurs ne servent que de secours (base indisponible, aucune édition choisie) et au script du
+ * modèle de certificat FODR-5. Nom, thème et panels : banderole du forum et CJP Magazine 2023–2026.
  */
-export const EVENEMENT = {
+export const EVENEMENT: Edition = {
   code: "FODR-5",
   edition: "5ème édition",
   nom: "Forum du Développement Web et Réseaux",
@@ -95,9 +99,8 @@ export const AMBITION =
 /** Ce que le club organise (CJP Magazine). */
 export const ACTIVITES = ["Formation", "Panel", "Hackathon", "Présentation de projets", "Partenariat"];
 
-/** Chiffres clés (CJP Magazine, éditorial « Une promesse tenue, mai après mai »). */
+/** Chiffres clés, après le nombre d'éditions compté seul (CJP Magazine, éditorial « Une promesse tenue, mai après mai »). */
 export const CHIFFRES_CLES: { valeur: number; prefixe?: string; libelle: string }[] = [
-  { valeur: 4, libelle: "Éditions depuis 2023" },
   { valeur: 2329, libelle: "Participants au forum 2026" },
   { valeur: 22, libelle: "Partenaires engagés en 2026" },
   { valeur: 7, prefixe: "×", libelle: "Stages obtenus en trois ans" },
@@ -105,16 +108,13 @@ export const CHIFFRES_CLES: { valeur: number; prefixe?: string; libelle: string 
 
 export type Photo = { image: string; alt: string; largeur: number; hauteur: number };
 
-/** Les éditions du forum, de la conférence fondatrice à FODR-4 (CJP Magazine). */
-export const PARCOURS: {
-  annee: number;
-  libelle: string;
-  theme: string;
-  chiffres: { valeur: number; libelle: string }[];
-  citation?: { texte: string; auteur: string };
-  photos: Photo[];
-}[] = [
+/**
+ * Éditions d'avant la plateforme, de la conférence fondatrice à FODR-4 (CJP Magazine). Les suivantes
+ * s'ajoutent seules à « Notre parcours » d'après l'onglet Éditions (src/lib/parcours.ts).
+ */
+export const PARCOURS: EtapeParcours[] = [
   {
+    code: "FODR-1",
     annee: 2023,
     libelle: "27 mai 2023 · Conférence scientifique",
     theme: "Les technologies émergentes et leurs impacts sur l'économie guinéenne : défis et opportunités pour la jeunesse",
@@ -133,6 +133,7 @@ export const PARCOURS: {
     ],
   },
   {
+    code: "FODR-2",
     annee: 2024,
     libelle: "2ème édition · 17 — 18 mai 2024",
     theme: "L'entrepreneuriat numérique : initiatives et défis",
@@ -151,6 +152,7 @@ export const PARCOURS: {
     ],
   },
   {
+    code: "FODR-3",
     annee: 2025,
     libelle: "3ème édition · 16 — 17 mai 2025",
     theme: "L'impact de la digitalisation sur l'économie guinéenne : les enjeux de la puissance numérique",
@@ -169,6 +171,7 @@ export const PARCOURS: {
     ],
   },
   {
+    code: "FODR-4",
     annee: 2026,
     libelle: "4ème édition · 15 — 16 mai 2026",
     theme: "Intelligence artificielle, cybersécurité et souveraineté numérique : enjeux pour une Guinée connectée et résiliente",

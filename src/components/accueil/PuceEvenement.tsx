@@ -2,21 +2,18 @@
 
 import { CalendarDays } from "lucide-react";
 
-import { EVENEMENT } from "@/lib/site";
+import { periodeCourte } from "@/lib/dates";
+import type { Edition } from "@/lib/regles-editions";
 
 import { useMaintenant } from "./CompteARebours";
 
 /** Rappel compact dans le héros : « FODR-5 · 7–8 mai 2027 · Université de Labé · J-137 ». */
-export function PuceEvenement() {
+export function PuceEvenement({ forum }: { forum: Pick<Edition, "code" | "debut" | "fin" | "lieu"> }) {
   const maintenant = useMaintenant();
-  const debut = new Date(`${EVENEMENT.debut}T00:00:00Z`).getTime();
-  const fin = new Date(`${EVENEMENT.fin}T00:00:00Z`).getTime() + 86_400_000;
-  if (maintenant !== null && maintenant >= fin) return null;
-
-  const jours = maintenant === null ? null : Math.ceil((debut - maintenant) / 86_400_000);
-  const jourDebut = new Date(debut).getUTCDate();
-  const jourFin = new Date(fin - 86_400_000).getUTCDate();
-  const mois = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(debut);
+  const debut = new Date(`${forum.debut}T00:00:00Z`);
+  const dernierJour = new Date(`${forum.fin}T00:00:00Z`);
+  if (maintenant !== null && maintenant >= dernierJour.getTime() + 86_400_000) return null;
+  const jours = maintenant === null ? null : Math.ceil((debut.getTime() - maintenant) / 86_400_000);
 
   return (
     <a
@@ -25,8 +22,8 @@ export function PuceEvenement() {
     >
       <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
       <span>
-        <strong className="text-white">{EVENEMENT.code}</strong> · {jourDebut}–{jourFin} {mois}
-        <span className="hidden sm:inline"> · {EVENEMENT.lieu}</span>
+        <strong className="text-white">{forum.code}</strong> · {periodeCourte(debut, dernierJour)}
+        <span className="hidden sm:inline"> · {forum.lieu}</span>
       </span>
       <span className="rounded-full bg-primary px-3 py-1 text-black tabular-nums">
         {jours === null ? "J-…" : jours > 0 ? `J-${jours}` : "En cours"}

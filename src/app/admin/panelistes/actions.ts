@@ -6,15 +6,17 @@ import { redirect } from "next/navigation";
 import { Prisma } from "@/generated/prisma/client";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { prisma } from "@/lib/db";
+import { editionDuFormulaire, editionParCode } from "@/lib/editions";
 import { genererCodeLien, lireExpiration } from "@/lib/liens";
 import { TAG_PANELISTES } from "@/lib/panelistes";
 import { journaliser } from "@/lib/journal";
 import { deposerPhoto, lirePhoto } from "@/lib/photoPaneliste";
 import { donneesPaneliste, lireSaisiePaneliste, validerPaneliste, type ErreursPaneliste, type SaisiePaneliste } from "@/lib/regles-panelistes";
-import { EVENEMENT } from "@/lib/site";
 import { ErreurStockage, supprimer } from "@/lib/stockage";
 
 export type EtatPaneliste = { erreurs?: ErreursPaneliste; saisie?: SaisiePaneliste };
+
+const adresse = (code: string, suite: string) => `/admin/panelistes?edition=${encodeURIComponent(code)}&${suite}`;
 
 function estDoublon(e: unknown): boolean {
   return e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
@@ -41,12 +43,13 @@ const ERREUR_STOCKAGE = "La photo n'a pas pu être enregistrée (stockage indisp
 export async function creerPaneliste(_: EtatPaneliste, formData: FormData): Promise<EtatPaneliste> {
   const admin = await exigerAdmin();
   const saisie = lireSaisiePaneliste(formData);
-  const erreurs = validerPaneliste(saisie, EVENEMENT.panels);
+  const forum = await editionDuFormulaire(formData);
+  const erreurs = validerPaneliste(saisie, forum.panels);
   const photo = await lirePhoto(formData); // facultative : initiales sinon
   if (photo && !photo.analyse.ok) erreurs.photo = photo.analyse.erreur;
   if (Object.keys(erreurs).length) return { erreurs, saisie };
   const donnees = donneesPaneliste(saisie);
-  if (await numeroPris(donnees.telephone, EVENEMENT.code)) return { erreurs: NUMERO_PRIS, saisie };
+  if (await numeroPris(donnees.telephone, forum.code)) return { erreurs: NUMERO_PRIS, saisie };
 
   let champsPhoto = {};
   if (photo?.octets && photo.analyse.ok) {
@@ -60,12 +63,12 @@ export async function creerPaneliste(_: EtatPaneliste, formData: FormData): Prom
 
   const dernier = await prisma.paneliste.aggregate({ _max: { ordre: true } });
   const f = await prisma.paneliste.create({
-    data: { ...donnees, evenement: EVENEMENT.code, ordre: (dernier._max.ordre ?? 0) + 1, ...champsPhoto },
+    data: { ...donnees, evenement: forum.code, ordre: (dernier._max.ordre ?? 0) + 1, ...champsPhoto },
     select: { id: true },
   });
   await journaliser(admin.id, "PANELISTE_AJOUTE", f.id, { nom: saisie.nom, panel: saisie.panel });
   rafraichir();
-  redirect("/admin/panelistes?ajoute=1");
+  redirect(adresse(forum.code, "ajoute=1"));
 }
 
 export async function modifierPaneliste(id: string, _: EtatPaneliste, formData: FormData): Promise<EtatPaneliste> {
@@ -73,8 +76,8 @@ export async function modifierPaneliste(id: string, _: EtatPaneliste, formData: 
   const saisie = lireSaisiePaneliste(formData);
   const ancien = await prisma.paneliste.findUnique({ where: { id }, select: { panel: true, evenement: true, photoCle: true, photoFichierId: true } });
   if (!ancien) return { erreurs: { general: "Ce panéliste n'existe plus." }, saisie };
-  // Le panel déjà enregistré reste accepté, même s'il a été renommé ou retiré de site.ts depuis.
-  const erreurs = validerPaneliste(saisie, [...EVENEMENT.panels, ancien.panel]);
+  // Le panel déjà enregistré reste accepté, même s'il a été retiré du programme depuis.
+  const erreurs = validerPaneliste(saisie, [...((await editionParCode(ancien.evenement))?.panels ?? []), ancien.panel]);
   const photo = await lirePhoto(formData); // facultative : on garde l'ancienne sinon
   if (photo && !photo.analyse.ok) erreurs.photo = photo.analyse.erreur;
   if (Object.keys(erreurs).length) return { erreurs, saisie };
@@ -105,7 +108,7 @@ export async function modifierPaneliste(id: string, _: EtatPaneliste, formData: 
   }
   await journaliser(admin.id, "PANELISTE_MODIFIE", id, { nom: saisie.nom, panel: saisie.panel });
   rafraichir();
-  redirect("/admin/panelistes?modifie=1");
+  redirect(adresse(ancien.evenement, "modifie=1"));
 }
 
 export async function supprimerPaneliste(id: string): Promise<{ erreur?: string }> {
@@ -147,17 +150,18 @@ export type EtatLienPaneliste = { erreur?: string };
 
 export async function creerLienPaneliste(_: EtatLienPaneliste, formData: FormData): Promise<EtatLienPaneliste> {
   const admin = await exigerAdmin();
+  const forum = await editionDuFormulaire(formData);
   const libelle = String(formData.get("libelle") ?? "").trim().slice(0, 80);
   const panel = String(formData.get("panel") ?? "") || null;
   const expireLe = lireExpiration(String(formData.get("expireLe") ?? ""));
   if (libelle.length < 2) return { erreur: "Donnez un nom au lien (ex. « Invités panel agriculture »)." };
-  if (panel && !EVENEMENT.panels.includes(panel)) return { erreur: "Ce panel n'existe plus." };
+  if (panel && !forum.panels.includes(panel)) return { erreur: "Ce panel n'existe plus." };
   if (expireLe === "invalide") return { erreur: "Date d'expiration invalide." };
 
   for (let essai = 0; ; essai++) {
     try {
       await prisma.lienPaneliste.create({
-        data: { code: genererCodeLien(12), libelle, panel, expireLe, evenement: EVENEMENT.code, creeParId: admin.id },
+        data: { code: genererCodeLien(12), libelle, panel, expireLe, evenement: forum.code, creeParId: admin.id },
       });
       break;
     } catch (e) {
@@ -166,7 +170,7 @@ export async function creerLienPaneliste(_: EtatLienPaneliste, formData: FormDat
   }
   await journaliser(admin.id, "PANELISTE_LIEN_CREE", null, { titre: libelle });
   revalidatePath("/admin/panelistes");
-  redirect("/admin/panelistes?liens=1&lienCree=1");
+  redirect(adresse(forum.code, "liens=1&lienCree=1"));
 }
 
 export async function basculerLienPaneliste(id: string, actif: boolean): Promise<void> {

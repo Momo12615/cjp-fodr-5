@@ -12,25 +12,26 @@ import { styles } from "@/components/ui/styles";
 import { basculerLienPaneliste, creerLienPaneliste, supprimerLienPaneliste, type EtatLienPaneliste } from "./actions";
 
 /** Liens par lesquels les panélistes remplissent eux-mêmes leur fiche. */
-export function FenetreLiensPanelistes({ liens, panels, lienCree }: { liens: LienAffiche[]; panels: string[]; lienCree: boolean }) {
+export function FenetreLiensPanelistes({ liens, forum, lienCree }: { liens: LienAffiche[]; forum: { code: string; panels: string[] }; lienCree: boolean }) {
   const router = useRouter();
   const [etat, envoyer, enCours] = useActionState<EtatLienPaneliste, FormData>(creerLienPaneliste, {});
 
   return (
     <Modal
-      titre="Liens pour les panélistes"
+      titre={`Liens pour les panélistes · ${forum.code}`}
       sousTitre="La personne remplit sa fiche ; vous la validez ensuite"
-      onFermer={() => router.replace("/admin/panelistes", { scroll: false })}
+      onFermer={() => router.replace(`/admin/panelistes?edition=${encodeURIComponent(forum.code)}`, { scroll: false })}
       largeur="max-w-3xl"
     >
       <div className="flex flex-col gap-6">
         <form action={envoyer} className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-4" noValidate>
+          <input type="hidden" name="evenement" value={forum.code} />
           <p className="text-[13px] font-extrabold text-black">Nouveau lien</p>
           <div className="mt-3 grid gap-3 md:grid-cols-[1.3fr_1.3fr_0.9fr]">
             <input name="libelle" maxLength={80} required placeholder="Nom du lien (ex. Invités panel IA)" className={styles.champ} aria-label="Nom du lien" />
             <select name="panel" defaultValue="" className={styles.champ} aria-label="Panel">
               <option value="">Panel au choix de la personne</option>
-              {panels.map((p) => (
+              {forum.panels.map((p) => (
                 <option key={p} value={p}>
                   {p}
                 </option>

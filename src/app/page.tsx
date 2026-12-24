@@ -22,14 +22,18 @@ import { Statistiques } from "@/components/accueil/Statistiques";
 import { BarreNavigation } from "@/components/public/BarreNavigation";
 import { PiedDePage } from "@/components/public/PiedDePage";
 import { apercuActive } from "@/lib/apercu";
+import { editionEnCours } from "@/lib/editions";
+import { parcours } from "@/lib/parcours";
 
 /** Accueil : recherche et téléchargement des certificats, formations, présentation du CJP. */
-export default function Accueil() {
+export default async function Accueil() {
+  const [{ code, debut, fin, lieu }, etapes] = await Promise.all([editionEnCours(), parcours()]);
   return (
     <>
       <BarreNavigation />
       <main className="flex flex-1 flex-col">
         <HeroAccueil
+          forum={{ code, debut, fin, lieu }}
           inscription={
             <Suspense fallback={null}>
               <BoutonInscription />
@@ -52,7 +56,7 @@ export default function Accueil() {
         <Suspense fallback={null}>
           <SectionAPropos />
         </Suspense>
-        <SectionParcours />
+        <SectionParcours etapes={etapes} />
         <SectionImpact />
         <SectionProjets />
         <SectionChampions />

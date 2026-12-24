@@ -7,6 +7,7 @@ import { ZoneNotifications } from "@/components/ui/Notifications";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
   Award,
+  CalendarRange,
   ChevronsLeft,
   GraduationCap,
   Handshake,
@@ -49,6 +50,7 @@ const GROUPES: { titre: string; elements: ElementMenu[] }[] = [
   {
     titre: "Gestion",
     elements: [
+      { libelle: "Éditions", chemin: "/admin/editions", Icone: CalendarRange },
       { libelle: "Formations", chemin: "/admin/formations", Icone: GraduationCap },
       { libelle: "Formateurs", chemin: "/admin/formateurs", Icone: Presentation },
       { libelle: "Panélistes", chemin: "/admin/panelistes", Icone: Mic },

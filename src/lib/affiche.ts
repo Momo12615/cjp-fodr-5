@@ -4,7 +4,8 @@
  * src/components/affiche/dessinerAffiche.ts.
  */
 
-import { EVENEMENT, SITE_OFFICIEL } from "./site";
+import type { Edition } from "./regles-editions";
+import { SITE_OFFICIEL } from "./site";
 
 /** Format story (WhatsApp, Instagram, Facebook). */
 export const AFFICHE = { largeur: 1080, hauteur: 1920 } as const;
@@ -192,16 +193,16 @@ export function datesAffiche(debut: string, fin: string): { jours: string; mois:
 }
 
 /** Textes de l'événement imprimés sur l'affiche. */
-export function evenementAffiche() {
-  const { jours, mois } = datesAffiche(EVENEMENT.debut, EVENEMENT.fin);
+export function evenementAffiche(forum: Edition) {
+  const { jours, mois } = datesAffiche(forum.debut, forum.fin);
   return {
-    code: EVENEMENT.code,
-    edition: EVENEMENT.edition,
-    nom: EVENEMENT.nom,
-    theme: EVENEMENT.theme,
+    code: forum.code,
+    edition: forum.edition,
+    nom: forum.nom,
+    theme: forum.theme,
     jours,
     mois,
-    lieu: EVENEMENT.lieu,
+    lieu: forum.lieu,
     site: SITE_OFFICIEL.replace(/^https?:\/\//, "").replace(/\/+$/, ""),
   };
 }

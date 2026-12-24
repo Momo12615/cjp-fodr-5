@@ -6,7 +6,7 @@ import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { formationsAuChoix } from "@/lib/inscriptions";
 import { codeLienValide, etatLien } from "@/lib/liens";
-import { EVENEMENT } from "@/lib/site";
+import { editionEnCours } from "@/lib/editions";
 
 import { FormulaireInscription } from "./FormulaireInscription";
 
@@ -85,7 +85,8 @@ export async function PageInscription({ code }: { code?: string }) {
     );
   }
 
-  const periode = formaterPeriode(new Date(`${EVENEMENT.debut}T00:00:00Z`), new Date(`${EVENEMENT.fin}T00:00:00Z`));
+  const forum = await editionEnCours();
+  const periode = formaterPeriode(new Date(`${forum.debut}T00:00:00Z`), new Date(`${forum.fin}T00:00:00Z`));
 
   return (
     <Cadre>
@@ -96,7 +97,7 @@ export async function PageInscription({ code }: { code?: string }) {
         />
         <div className="relative">
           <p className="text-[11px] font-semibold uppercase tracking-[0.4em] text-primary">
-            {EVENEMENT.code} · {EVENEMENT.edition}
+            {forum.code} · {forum.edition}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.1] tracking-tighter md:text-[2.4rem]">
             FORMULAIRE <span className="font-light italic text-primary">D&apos;INSCRIPTION</span>
@@ -109,7 +110,7 @@ export async function PageInscription({ code }: { code?: string }) {
               <CalendarDays size={14} className="text-primary" /> {imposee?.periode ?? periode}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <MapPin size={14} className="text-primary" /> {EVENEMENT.lieu}
+              <MapPin size={14} className="text-primary" /> {forum.lieu}
             </span>
           </p>
         </div>

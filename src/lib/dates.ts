@@ -20,6 +20,15 @@ function mois(d: Date): string {
   return MOIS[d.getUTCMonth()];
 }
 
+/** Forme courte (accueil, pied de page) : « 7–8 mai 2027 », « 7 mai 2027 », « 30 avril – 2 mai 2027 ». */
+export function periodeCourte(debut: Date, fin: Date): string {
+  const complet = (d: Date) => `${jour(d)} ${mois(d)} ${d.getUTCFullYear()}`;
+  if (debut.getTime() === fin.getTime()) return complet(fin);
+  if (debut.getUTCFullYear() !== fin.getUTCFullYear()) return `${complet(debut)} – ${complet(fin)}`;
+  if (debut.getUTCMonth() !== fin.getUTCMonth()) return `${jour(debut)} ${mois(debut)} – ${complet(fin)}`;
+  return `${jour(debut)}–${complet(fin)}`;
+}
+
 /**
  * Exemples :
  *  - même jour      → « le 15 mai 2026 »

@@ -14,9 +14,9 @@ export async function lirePhoto(formData: FormData) {
   return { octets: analyse.ok ? octets : null, analyse };
 }
 
-/** Dépose la photo dans le bucket, sous panelistes/, et rend les champs à enregistrer. */
-export async function deposerPhoto(octets: Uint8Array, a: PhotoAnalyse) {
-  const cle = `panelistes/${Date.now().toString(36)}-${randomBytes(4).toString("hex")}.${a.extension}`;
+/** Dépose la photo dans le bucket, sous `dossier`, et rend les champs à enregistrer. */
+export async function deposerPhoto(octets: Uint8Array, a: PhotoAnalyse, dossier: "panelistes" | "editions" = "panelistes") {
+  const cle = `${dossier}/${Date.now().toString(36)}-${randomBytes(4).toString("hex")}.${a.extension}`;
   const fichierId = await deposer(cle, octets, a.type);
   return {
     photoCle: cle,

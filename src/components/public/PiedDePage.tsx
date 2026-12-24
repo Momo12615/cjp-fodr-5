@@ -4,7 +4,10 @@ import Link from "next/link";
 
 import { LiensContact } from "@/components/accueil/LiensContact";
 import { Logo } from "@/components/Logo";
-import { SITE_OFFICIEL, SLOGAN } from "@/lib/site";
+import { periodeCourte } from "@/lib/dates";
+import { editionEnCours } from "@/lib/editions";
+import { parcours } from "@/lib/parcours";
+import { EDITION_PRECEDENTE, SITE_OFFICIEL, SLOGAN } from "@/lib/site";
 
 /** Année courante, mise en cache (recalculée chaque jour) : la page reste prérendue. */
 async function AnneeCourante() {
@@ -14,18 +17,18 @@ async function AnneeCourante() {
 }
 
 const LIENS = [
-  { href: "/#evenement", libelle: "FODR-5 · 7–8 mai 2027" },
   { href: "/#formations", libelle: "Formations" },
   { href: "/#a-propos", libelle: "À propos du CJP" },
-  { href: "/#parcours", libelle: "Nos éditions 2023 — 2026" },
   { href: "/#impact", libelle: "Impact sur l'emploi" },
-  { href: "/#galerie", libelle: "FODR-4 en images" },
+  { href: "/#galerie", libelle: `${EDITION_PRECEDENTE.code} en images` },
   { href: "/#aide", libelle: "Aide" },
   { href: "/confidentialite", libelle: "Mentions et confidentialité" },
 ];
 
 /** Pied de page public, d'après le Footer du site CJP, complété (liens, contact). */
-export function PiedDePage() {
+export async function PiedDePage() {
+  const [forum, etapes] = await Promise.all([editionEnCours(), parcours()]);
+  const periode = periodeCourte(new Date(`${forum.debut}T00:00:00Z`), new Date(`${forum.fin}T00:00:00Z`));
   return (
     <footer className="relative overflow-hidden border-t border-white/5 bg-black font-outfit text-sm text-white">
       <div className="container mx-auto grid gap-10 px-4 py-14 md:grid-cols-[1.4fr_1fr_1.2fr] md:px-12">
@@ -39,7 +42,7 @@ export function PiedDePage() {
         <nav aria-label="Liens du pied de page">
           <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary">Plateforme</p>
           <ul className="mt-4 flex flex-col gap-2">
-            {LIENS.map((l) => (
+            {[{ href: "/#evenement", libelle: `${forum.code} · ${periode}` }, ...LIENS, { href: "/#parcours", libelle: `Nos éditions ${etapes[0]?.annee} — ${etapes.at(-1)?.annee}` }].map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-white/60 hover:text-primary">
                   {l.libelle}

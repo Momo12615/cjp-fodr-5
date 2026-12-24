@@ -1,7 +1,7 @@
 import { panelistesPublics } from "@/lib/panelistes";
 import { initiales } from "@/lib/regles-formateurs";
 import { grouperParPanel } from "@/lib/regles-panelistes";
-import { EVENEMENT } from "@/lib/site";
+import { editionEnCours } from "@/lib/editions";
 
 import { AnimationFormateurs } from "./AnimationFormateurs";
 
@@ -11,15 +11,16 @@ import { AnimationFormateurs } from "./AnimationFormateurs";
  * formateurs (classes fo-…).
  */
 export async function SectionPanelistes() {
-  const panelistes = await panelistesPublics();
+  const forum = await editionEnCours();
+  const panelistes = await panelistesPublics(forum.code);
   if (panelistes.length === 0) return null;
-  const groupes = grouperParPanel(panelistes, EVENEMENT);
+  const groupes = grouperParPanel(panelistes, forum);
 
   return (
     <section id="panelistes" className="scroll-mt-20 overflow-hidden bg-[#fcfcfc] px-4 py-16 md:py-24">
       <AnimationFormateurs className="mx-auto max-w-6xl">
         <p className="fo-surtitre text-center text-[11px] font-semibold uppercase tracking-[0.4em] text-primary">
-          Ils ouvrent le débat · {EVENEMENT.code}
+          Ils ouvrent le débat · {forum.code}
         </p>
         <h2 className="fo-titre mt-3 text-center text-[2rem] font-extrabold leading-[1.1] tracking-tighter text-black md:text-[3.2rem]">
           NOS <span className="font-light italic text-primary">PANÉLISTES</span>

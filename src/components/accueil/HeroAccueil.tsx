@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { gsap, SplitText, useGSAP } from "@/lib/gsap";
-import { EVENEMENT, legendePortrait } from "@/lib/site";
+import type { Edition } from "@/lib/regles-editions";
+import { legendePortrait } from "@/lib/site";
 
 import type { IdForme } from "./particules/formes";
 import { PuceEvenement } from "./PuceEvenement";
@@ -42,14 +43,14 @@ function abonnerPause(f: () => void) {
 
 const LEGENDES: Partial<Record<IdForme, string>> = {
   cjp: "Club des Jeunes Programmeurs",
-  fodr: `${EVENEMENT.code} · ${EVENEMENT.lieu}`,
   logo: "Université de Labé",
   succes: "Certificat trouvé !",
 };
 /** Légende des formes sans légende propre (portraits sans nom renseigné dans src/lib/site.ts). */
 const LEGENDE_PAR_DEFAUT = "Club des Jeunes Programmeurs";
 
-function texteLegende(forme: IdForme): string {
+function texteLegende(forme: IdForme, forum: { code: string; lieu: string }): string {
+  if (forme === "fodr") return `${forum.code} · ${forum.lieu}`;
   const portrait = /^photo-(\d+)$/.exec(forme);
   if (portrait) return legendePortrait(Number(portrait[1])) ?? LEGENDE_PAR_DEFAUT;
   return LEGENDES[forme] ?? LEGENDE_PAR_DEFAUT;
@@ -57,10 +58,18 @@ function texteLegende(forme: IdForme): string {
 const CLE_INTRO = "cjp-intro-vue";
 
 /**
- * Héros de l'accueil : écran d'ouverture façon site CJP, texte CJP / FODR-5 en
+ * Héros de l'accueil : écran d'ouverture façon site CJP, texte CJP / code de l'édition en
  * particules (Three.js), titres animés (SplitText, ScrambleText) et recherche de certificat.
  */
-export function HeroAccueil({ statistiques, inscription }: { statistiques?: ReactNode; inscription?: ReactNode }) {
+export function HeroAccueil({
+  forum,
+  statistiques,
+  inscription,
+}: {
+  forum: Pick<Edition, "code" | "debut" | "fin" | "lieu">;
+  statistiques?: ReactNode;
+  inscription?: ReactNode;
+}) {
   const racine = useRef<HTMLElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   const legende = useRef<HTMLSpanElement>(null);
@@ -75,10 +84,10 @@ export function HeroAccueil({ statistiques, inscription }: { statistiques?: Reac
     if (!legende.current) return;
     gsap.to(legende.current, {
       duration: 1.1,
-      scrambleText: { text: texteLegende(etat), chars: "01<>/{}#$%CJPFODR", speed: 0.6, revealDelay: 0.25 },
+      scrambleText: { text: texteLegende(etat, forum), chars: "01<>/{}#$%CJPFODR", speed: 0.6, revealDelay: 0.25 },
       ease: "none",
     });
-  }, []);
+  }, [forum]);
 
   useGSAP(
     () => {
@@ -190,6 +199,7 @@ export function HeroAccueil({ statistiques, inscription }: { statistiques?: Reac
       {sansWebgl ? null : (
         <ParticulesTexte
           zone={zone}
+          codeEdition={forum.code}
           actif={particulesActives}
           enPause={enPause}
           onEtat={changerEtat}
@@ -223,7 +233,7 @@ export function HeroAccueil({ statistiques, inscription }: { statistiques?: Reac
 
         {/* Emplacement du texte en particules */}
         <div ref={zone} className="relative my-2 h-[24vh] min-h-[150px] w-full max-w-4xl md:h-[32vh] md:min-h-[220px]">
-          <h2 className="sr-only">CJP · FODR-5</h2>
+          <h2 className="sr-only">CJP · {forum.code}</h2>
           {/* Sans WebGL, ou en attendant Three.js : un CJP lumineux en CSS */}
           <p
             aria-hidden="true"
@@ -248,7 +258,7 @@ export function HeroAccueil({ statistiques, inscription }: { statistiques?: Reac
         </div>
 
         <div className="hero-stat mt-8 flex flex-col items-center gap-4">
-          <PuceEvenement />
+          <PuceEvenement forum={forum} />
           {inscription}
         </div>
 

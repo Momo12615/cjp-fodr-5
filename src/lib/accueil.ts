@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { prisma } from "@/lib/db";
+import { filtreFormationsPubliques, TAG_EDITION } from "@/lib/editions";
 
 /** Étiquette de cache des données publiques des formations, invalidée par l'administration. */
 export const TAG_FORMATIONS = "formations-publiques";
@@ -22,18 +23,18 @@ export type FormationPublique = {
 };
 
 /**
- * Formations à venir ou en cours (fin ≥ aujourd'hui), par date de début.
+ * Formations à venir ou en cours (fin ≥ aujourd'hui) de l'édition affichée, par date de début.
  * En cas d'erreur de base, liste vide : l'accueil reste affiché.
  */
 export async function formationsAVenir(): Promise<FormationPublique[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag(TAG_FORMATIONS);
+  cacheTag(TAG_FORMATIONS, TAG_EDITION);
   const maintenant = new Date();
   const aujourdhui = new Date(Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), maintenant.getUTCDate()));
   try {
     const formations = await prisma.formation.findMany({
-      where: { dateFin: { gte: aujourdhui } },
+      where: { dateFin: { gte: aujourdhui }, ...(await filtreFormationsPubliques()) },
       orderBy: [{ dateDebut: "asc" }, { titre: "asc" }],
       take: 24,
       select: {
@@ -59,13 +60,13 @@ export async function formationsAVenir(): Promise<FormationPublique[]> {
   }
 }
 
-/** Y a-t-il au moins une formation ouverte aux inscriptions ? */
+/** Y a-t-il au moins une formation de l'édition en cours ouverte aux inscriptions ? */
 export async function inscriptionsOuvertes(): Promise<boolean> {
   "use cache";
   cacheLife("hours");
-  cacheTag(TAG_FORMATIONS);
+  cacheTag(TAG_FORMATIONS, TAG_EDITION);
   try {
-    return (await prisma.formation.count({ where: { inscriptionsOuvertes: true } })) > 0;
+    return (await prisma.formation.count({ where: { inscriptionsOuvertes: true, ...(await filtreFormationsPubliques()) } })) > 0;
   } catch {
     return false;
   }

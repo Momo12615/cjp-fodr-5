@@ -10,7 +10,6 @@ import { trouverLienPaneliste } from "@/lib/liensPanelistes";
 import { adresseClient, autoriser } from "@/lib/limiteur";
 import { deposerPhoto, lirePhoto } from "@/lib/photoPaneliste";
 import { donneesPaneliste, lireSaisiePaneliste, validerPaneliste, type ErreursPaneliste, type SaisiePaneliste } from "@/lib/regles-panelistes";
-import { EVENEMENT } from "@/lib/site";
 import { ErreurStockage, supprimer } from "@/lib/stockage";
 
 export type EtatFichePaneliste = { erreurs?: ErreursPaneliste; saisie?: SaisiePaneliste; envoyee?: { nom: string; panel: string } };
@@ -30,16 +29,17 @@ export async function envoyerFichePaneliste(code: string, _: EtatFichePaneliste,
 
   const lien = await trouverLienPaneliste(code, Date.now());
   if (!lien) return { erreurs: { general: "Ce lien n'est plus valide." }, saisie };
+  const { forum } = lien;
   // Lien réservé à un panel : il s'impose, quoi que contienne le formulaire.
   if (lien.panel) saisie.panel = lien.panel;
 
-  const erreurs = validerPaneliste(saisie, EVENEMENT.panels, true);
+  const erreurs = validerPaneliste(saisie, forum.panels, true);
   const photo = await lirePhoto(formData);
   if (photo && !photo.analyse.ok) erreurs.photo = photo.analyse.erreur;
   if (Object.keys(erreurs).length) return { erreurs, saisie };
 
   const donnees = donneesPaneliste(saisie);
-  const evenement = EVENEMENT.code;
+  const evenement = forum.code;
   // Vérifié avant d'envoyer la photo ; la contrainte unique de la base tranche en cas d'envois simultanés.
   if (await prisma.paneliste.count({ where: { evenement, telephone: donnees.telephone } })) return { erreurs: DEJA, saisie };
 

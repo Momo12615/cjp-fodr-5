@@ -2,28 +2,28 @@ import { CalendarDays, MapPin, Users } from "lucide-react";
 
 import { formationsAVenir } from "@/lib/accueil";
 import { formaterPeriode } from "@/lib/dates";
-import { EVENEMENT } from "@/lib/site";
+import { editionEnCours } from "@/lib/editions";
 
 import { CompteARebours } from "./CompteARebours";
 import { LiensContact } from "./LiensContact";
 import { Revelation } from "./Revelation";
 
 /** Début et fin de l'événement (fin = lendemain du dernier jour, 0 h UTC). */
-export function bornesEvenement() {
-  const debut = new Date(`${EVENEMENT.debut}T00:00:00Z`);
-  const dernierJour = new Date(`${EVENEMENT.fin}T00:00:00Z`);
+export function bornesEvenement(forum: { debut: string; fin: string }) {
+  const debut = new Date(`${forum.debut}T00:00:00Z`);
+  const dernierJour = new Date(`${forum.fin}T00:00:00Z`);
   const fin = new Date(dernierJour.getTime() + 86_400_000);
   return { debut, dernierJour, fin };
 }
 
 /**
- * Prochaine édition (FODR-5) : dates, lieu, grand compte à rebours, puis les formations
+ * Édition en cours (onglet Éditions) : dates, lieu, grand compte à rebours, puis les formations
  * programmées (base de données) ou l'annonce de leur publication prochaine.
  */
 export async function SectionEvenement() {
-  const formations = await formationsAVenir();
+  const [forum, formations] = await Promise.all([editionEnCours(), formationsAVenir()]);
   const ouvertes = formations.some((f) => f.inscriptionsOuvertes);
-  const { debut, dernierJour, fin } = bornesEvenement();
+  const { debut, dernierJour, fin } = bornesEvenement(forum);
   const periode = formaterPeriode(debut, dernierJour);
 
   return (
@@ -38,10 +38,10 @@ export async function SectionEvenement() {
           Prochaine édition
         </p>
         <h2 data-revele className="mt-4 text-[3.4rem] font-extrabold leading-none tracking-tighter md:text-[6.5rem]">
-          {EVENEMENT.code}
+          {forum.code}
         </h2>
         <p data-revele className="mt-3 text-lg font-light text-white/70 md:text-2xl">
-          {EVENEMENT.edition} du <span className="italic text-primary">{EVENEMENT.nom}</span>
+          {forum.edition} du <span className="italic text-primary">{forum.nom}</span>
         </p>
         <ul data-revele className="mt-8 flex flex-wrap justify-center gap-3 text-sm">
           <li className="flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5">
@@ -50,7 +50,7 @@ export async function SectionEvenement() {
           </li>
           <li className="flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5">
             <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
-            {EVENEMENT.lieu}
+            {forum.lieu}
           </li>
         </ul>
 
@@ -58,27 +58,27 @@ export async function SectionEvenement() {
           <CompteARebours
             cible={debut.toISOString()}
             fin={fin.toISOString()}
-            libelle={`Ouverture du ${EVENEMENT.code} dans`}
-            pendant={`Le ${EVENEMENT.code} a lieu en ce moment à l'${EVENEMENT.lieu} !`}
+            libelle={`Ouverture du ${forum.code} dans`}
+            pendant={`Le ${forum.code} a lieu en ce moment : ${forum.lieu}`}
           />
         </div>
 
-        {EVENEMENT.theme && (
+        {forum.theme && (
           <div className="mt-20 w-full max-w-5xl">
             <p data-revele className="text-[11px] font-semibold uppercase tracking-[0.4em] text-primary">
               Thème de l&apos;édition
             </p>
             <h3 data-revele className="mt-4 text-[2rem] font-extrabold leading-tight tracking-tighter md:text-[3.4rem]">
-              {EVENEMENT.theme}
+              {forum.theme}
             </h3>
-            {EVENEMENT.sousTheme && (
+            {forum.sousTheme && (
               <p data-revele className="mx-auto mt-4 max-w-3xl text-lg font-light italic text-white/60 md:text-xl">
-                {EVENEMENT.sousTheme}
+                {forum.sousTheme}
               </p>
             )}
-            {EVENEMENT.panels.length > 0 && (
+            {forum.panels.length > 0 && (
               <ol className="mt-10 grid gap-4 text-left md:grid-cols-3">
-                {EVENEMENT.panels.map((panel, i) => (
+                {forum.panels.map((panel, i) => (
                   <li
                     key={panel}
                     data-revele

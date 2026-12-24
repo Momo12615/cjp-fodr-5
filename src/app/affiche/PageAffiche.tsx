@@ -6,7 +6,7 @@ import { estModeleAffiche, estRoleAffiche, evenementAffiche, type ModeleAffiche,
 import { prisma } from "@/lib/db";
 import { codeLienValide, etatLien } from "@/lib/liens";
 import { partenairesPublics } from "@/lib/partenaires";
-import { EVENEMENT } from "@/lib/site";
+import { editionEnCours } from "@/lib/editions";
 
 import { compterTelechargementAffiche } from "./actions";
 
@@ -54,6 +54,7 @@ export async function PageAffiche({ code }: { code?: string }) {
     after(() => prisma.lienFlasher.update({ where: { id }, data: { visites: { increment: 1 } } }).catch(() => undefined));
   }
 
+  const forum = await editionEnCours();
   const partenaires = (await partenairesPublics()).map((p) => ({ nom: p.nom, logo: p.logo, largeur: p.largeur, hauteur: p.hauteur }));
 
   return (
@@ -65,22 +66,22 @@ export async function PageAffiche({ code }: { code?: string }) {
         />
         <div className="relative">
           <p className="text-[11px] font-semibold uppercase tracking-[0.4em] text-primary">
-            {EVENEMENT.code} · {EVENEMENT.edition}
+            {forum.code} · {forum.edition}
           </p>
           <h1 className="mt-3 text-[1.9rem] font-extrabold leading-[1.1] tracking-tighter md:text-[2.4rem]">
             J&apos;Y SERAI <span className="font-light italic text-primary">!</span>
           </h1>
           <p className="mt-3 max-w-xl text-sm text-white/65">
-            Créez votre affiche pour le {EVENEMENT.code} ({EVENEMENT.theme}) : choisissez un modèle, ajoutez votre photo, votre nom et votre profession, puis
+            Créez votre affiche pour le {forum.code} ({forum.theme}) : choisissez un modèle, ajoutez votre photo, votre nom et votre profession, puis
             téléchargez-la et partagez-la en story.
           </p>
         </div>
       </section>
       <div className="relative rounded-b-2xl border border-t-0 border-gray-200 bg-white p-5 shadow-sm md:p-10">
         <EditeurAffiche
-          evenement={evenementAffiche()}
+          evenement={evenementAffiche(forum)}
           partenaires={partenaires}
-          panels={EVENEMENT.panels}
+          panels={forum.panels}
           roleImpose={roleImpose}
           modeleImpose={modeleImpose}
           surTelechargement={code ? compterTelechargementAffiche.bind(null, code) : undefined}

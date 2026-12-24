@@ -8,8 +8,9 @@ import { styles } from "@/components/ui/styles";
 import { exigerAdmin } from "@/lib/auth/dal";
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
+import { CHAMPS_EDITION, editionEnCoursDirecte, versEdition } from "@/lib/editions";
 import { versIso, type SaisieFormation } from "@/lib/formations";
-import { EVENEMENT } from "@/lib/site";
+import type { Edition } from "@/lib/regles-editions";
 
 import { ActionsFormation } from "./[id]/ActionsFormation";
 import { creerFormation, modifierFormation, supprimerFormation, supprimerFormationForce } from "./actions";
@@ -20,17 +21,19 @@ import { FormulaireFormation } from "./FormulaireFormation";
 export const metadata: Metadata = { title: "Formations" };
 export const instant = false;
 
-/** Nouvelle formation : la prochaine édition par défaut (dates, code, lieu de site.ts), modifiable. */
-const PROCHAINE_EDITION: SaisieFormation = {
-  titre: "",
-  description: "",
-  dateDebut: EVENEMENT.debut,
-  dateFin: EVENEMENT.fin,
-  evenement: EVENEMENT.code,
-  lieu: EVENEMENT.lieu,
-  capacite: "",
-  inscriptionsOuvertes: false,
-};
+/** Nouvelle formation : dates, code et lieu de l'édition choisie, modifiables. */
+function nouvelleFormation(forum: Edition): SaisieFormation {
+  return {
+    titre: "",
+    description: "",
+    dateDebut: forum.debut,
+    dateFin: forum.fin,
+    evenement: forum.code,
+    lieu: forum.lieu,
+    capacite: "",
+    inscriptionsOuvertes: false,
+  };
+}
 
 const MESSAGES: Record<string, string> = {
   cree: "Formation créée.",
@@ -49,7 +52,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
   const aModifier = un(p.modifier);
   const message = Object.keys(MESSAGES).find((k) => un(p[k]) === "1");
 
-  const [formations, edition, formateurs, certificatsEdition, certificatsParFormation] = await Promise.all([
+  const [formations, edition, formateurs, certificatsEdition, certificatsParFormation, enCours, lignesEditions] = await Promise.all([
     prisma.formation.findMany({
       orderBy: [{ dateDebut: "desc" }, { titre: "asc" }],
       select: {
@@ -74,7 +77,13 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
       : [],
     aModifier ? prisma.certificat.count({ where: { inscription: { formationId: aModifier } } }) : 0,
     prisma.inscription.groupBy({ by: ["formationId"], where: { certificat: { isNot: null } }, _count: { _all: true } }),
+    editionEnCoursDirecte(),
+    prisma.edition.findMany({ orderBy: { debut: "desc" }, select: CHAMPS_EDITION }),
   ]);
+  const editions = lignesEditions.map(versEdition);
+  const codes = editions.map((e) => e.code);
+  // « ?edition=FODR-6 » (onglet Éditions) : formation préparée pour cette édition.
+  const forum = editions.find((e) => e.code === un(p.edition)) ?? enCours;
   const certificatsDe = new Map(certificatsParFormation.map((g) => [g.formationId, g._count._all]));
 
   return (
@@ -130,6 +139,9 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
                         {f.titre}
                       </Link>
                       {f.evenement && <p className="text-[12px] text-black/45">{f.evenement}</p>}
+                      {f.inscriptionsOuvertes && f.evenement && f.evenement !== enCours.code && codes.includes(f.evenement) && (
+                        <p className="text-[12px] text-orange-700">Non proposée au public : l&apos;édition en cours est {enCours.code}.</p>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3.5 text-black/70">{formaterPeriode(f.dateDebut, f.dateFin)}</td>
                     <td className="px-3 py-3.5 tabular-nums">
@@ -177,8 +189,8 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
       </section>
 
       {nouvelle && (
-        <FenetreFormation titre="Nouvelle formation" sousTitre={`${EVENEMENT.code} · ${EVENEMENT.lieu}`}>
-          <FormulaireFormation action={creerFormation} initiale={PROCHAINE_EDITION} formateurs={formateurs} libelleBouton="Créer la formation" />
+        <FenetreFormation titre="Nouvelle formation" sousTitre={`${forum.code} · ${forum.lieu}`}>
+          <FormulaireFormation action={creerFormation} initiale={nouvelleFormation(forum)} editions={codes} formateurs={formateurs} libelleBouton="Créer la formation" />
         </FenetreFormation>
       )}
 
@@ -189,6 +201,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
               // Remonte le formulaire si la formation change (ex. ouverture des inscriptions)
               key={edition.updatedAt.toISOString()}
               action={modifierFormation.bind(null, edition.id)}
+              editions={codes}
               initiale={{
                 titre: edition.titre,
                 description: edition.description ?? "",

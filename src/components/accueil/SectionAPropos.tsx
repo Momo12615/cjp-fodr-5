@@ -2,6 +2,7 @@ import Image from "next/image";
 import { BookOpen, GraduationCap, Handshake, Lightbulb, Quote, Target, Users } from "lucide-react";
 
 import { bilanEditions } from "@/lib/accueil";
+import { parcours } from "@/lib/parcours";
 import { ACTIVITES, AMBITION, CHIFFRES_CLES, MISSION, OBJECTIFS, PHOTOS_CJP, SLOGAN } from "@/lib/site";
 
 import { Compteur } from "./Compteur";
@@ -14,7 +15,7 @@ const ICONES = [Lightbulb, BookOpen, GraduationCap, Handshake, Users, Target];
  * (CJP Magazine), bilan des éditions sur la plateforme (base).
  */
 export async function SectionAPropos() {
-  const editions = await bilanEditions();
+  const [editions, etapes] = await Promise.all([bilanEditions(), parcours()]);
 
   return (
     <section id="a-propos" className="circuit-bg scroll-mt-20 px-4 py-16 md:py-20">
@@ -107,6 +108,7 @@ export async function SectionAPropos() {
             Une promesse tenue, <span className="font-light italic text-primary">mai après mai.</span>
           </p>
           <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
+            <Compteur valeur={etapes.length} libelle={`Éditions depuis ${etapes[0]?.annee ?? 2023}`} />
             {CHIFFRES_CLES.map((c) => (
               <Compteur key={c.libelle} valeur={c.valeur} prefixe={c.prefixe} libelle={c.libelle} />
             ))}

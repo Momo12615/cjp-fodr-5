@@ -36,6 +36,8 @@ export type { IdForme };
 type Props = {
   /** Élément dont le rectangle définit où s'affichent les formes. */
   zone: RefObject<HTMLElement | null>;
+  /** Texte de la forme « fodr », ex. « FODR-5 ». */
+  codeEdition: string;
   /** Appelé quand les particules commencent à former une nouvelle forme. */
   onEtat?: (forme: IdForme) => void;
   /** Appelé si WebGL est indisponible (le parent affiche alors un texte de secours). */
@@ -96,7 +98,7 @@ const DUREE_POSE = 3.2;
 const DUREE_SUCCES = 2.8;
 
 /**
- * Nuage de particules Three.js : CJP → FODR-5 → logo → photos → …, avec une
+ * Nuage de particules Three.js : CJP → code de l'édition → logo → photos → …, avec une
  * transition différente à chaque fois (explosion, vortex, vague, gravité, glitch,
  * pluie de code, hélice). Halo lumineux (bloom) et traînées sur les écrans capables,
  * étincelles, anneau aimanté autour du pointeur, onde à chaque frappe dans la
@@ -104,7 +106,7 @@ const DUREE_SUCCES = 2.8;
  * inclinaison du téléphone. Pause hors écran ; version fixe si l'utilisateur a
  * demandé moins d'animations.
  */
-export function ParticulesTexte({ zone, onEtat, onEchec, onPret, actif = true, enPause = false }: Props) {
+export function ParticulesTexte({ zone, codeEdition, onEtat, onEchec, onPret, actif = true, enPause = false }: Props) {
   const conteneur = useRef<HTMLDivElement>(null);
   const rappels = useRef({ onEtat, onEchec, onPret });
   useEffect(() => {
@@ -144,7 +146,7 @@ export function ParticulesTexte({ zone, onEtat, onEchec, onPret, actif = true, e
       // Formes. Les images (logo, photos) se chargent en parallèle ; celle qui échoue est retirée du cycle.
       const formes = new Map<IdForme, Forme>();
       formes.set("cjp", formeTexte("CJP", police, nombre));
-      formes.set("fodr", formeTexte("FODR-5", police, nombre));
+      formes.set("fodr", formeTexte(codeEdition, police, nombre));
       formes.set("succes", formeSucces(nombre));
       const images: [IdForme, Promise<Forme>][] = [
         ["logo", formeLogo("/logo.png", nombre)],
@@ -640,7 +642,7 @@ export function ParticulesTexte({ zone, onEtat, onEchec, onPret, actif = true, e
       annule = true;
       nettoyer?.();
     };
-  }, [zone]);
+  }, [zone, codeEdition]);
 
   return <div ref={conteneur} className="pointer-events-none absolute inset-0" aria-hidden="true" />;
 }

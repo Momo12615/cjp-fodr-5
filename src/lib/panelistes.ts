@@ -3,7 +3,6 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { prisma } from "./db";
-import { EVENEMENT } from "./site";
 
 /** Étiquette de cache des panélistes de l'accueil, invalidée par l'administration. */
 export const TAG_PANELISTES = "panelistes-publics";
@@ -25,14 +24,14 @@ export function urlPhotoPaneliste(p: { id: string; updatedAt: Date; photoCle: st
   return `/api/panelistes/${p.id}/photo?v=${p.updatedAt.getTime().toString(36)}`;
 }
 
-/** Panélistes visibles de l'édition en cours. En cas d'erreur de base, liste vide : l'accueil reste affiché. */
-export async function panelistesPublics(): Promise<PanelistePublic[]> {
+/** Panélistes visibles d'une édition. En cas d'erreur de base, liste vide : l'accueil reste affiché. */
+export async function panelistesPublics(evenement: string): Promise<PanelistePublic[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(TAG_PANELISTES);
   try {
     const liste = await prisma.paneliste.findMany({
-      where: { visible: true, evenement: EVENEMENT.code },
+      where: { visible: true, evenement },
       orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
       select: { id: true, nom: true, fonction: true, bio: true, panel: true, evenement: true, moderateur: true, photoCle: true, updatedAt: true },
     });

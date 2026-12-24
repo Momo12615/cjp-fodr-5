@@ -3,6 +3,7 @@ import { Handshake, Lightbulb, Star, UsersRound, type LucideIcon } from "lucide-
 
 import { PictoComite } from "@/components/comite/PictoComite";
 import { comitePublic, type MembrePublic } from "@/lib/comite";
+import { editionEnCours } from "@/lib/editions";
 import { etagesOrganigramme } from "@/lib/organigramme";
 import { COMITE_DEVISE, COMITE_VALEURS } from "@/lib/site";
 
@@ -11,7 +12,7 @@ import { AnimationComite } from "./AnimationComite";
 /**
  * Comité d'organisation en organigramme, d'après l'affiche du comité : fond noir, cartes
  * à étiquette orange, pictogramme (ou photo) dans un cercle, traits qui relient les étages.
- * Les étages sont les pôles (Administration → Comité). N'apparaît que s'il y a un membre visible.
+ * Les étages sont les pôles (Administration → Comité), pour l'édition en cours. N'apparaît que s'il y a un membre visible.
  * Apparition animée étage par étage : voir AnimationComite (classes co-…).
  */
 
@@ -65,7 +66,8 @@ function Carte({ m, grand }: { m: MembrePublic; grand: boolean }) {
 }
 
 export async function SectionComite() {
-  const membres = await comitePublic();
+  const forum = await editionEnCours();
+  const membres = await comitePublic(forum.code);
   if (membres.length === 0) return null;
   const etages = etagesOrganigramme(membres, 5);
 
@@ -81,7 +83,7 @@ export async function SectionComite() {
 
       <AnimationComite className="relative mx-auto max-w-6xl">
         <p className="co-surtitre text-center text-[11px] font-semibold uppercase tracking-[0.4em] text-primary">
-          Ils font le forum
+          Ils font le forum · {forum.code}
         </p>
         <h2 className="co-titre mt-3 text-center text-[2rem] font-extrabold leading-[1.1] tracking-tighter md:text-[3.2rem]">
           COMITÉ <span className="font-light italic text-primary">D&apos;ORGANISATION</span>

@@ -16,14 +16,14 @@ export function urlPhoto(m: { id: string; updatedAt: Date; photoCle: string | nu
   return `/api/comite/${m.id}/photo?v=${m.updatedAt.getTime().toString(36)}`;
 }
 
-/** Membres visibles, dans l'ordre choisi. En cas d'erreur de base, liste vide : l'accueil reste affiché. */
-export async function comitePublic(): Promise<MembrePublic[]> {
+/** Membres visibles d'une édition, dans l'ordre choisi. En cas d'erreur de base, liste vide : l'accueil reste affiché. */
+export async function comitePublic(evenement: string): Promise<MembrePublic[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(TAG_COMITE);
   try {
     const liste = await prisma.membreComite.findMany({
-      where: { visible: true },
+      where: { visible: true, evenement },
       orderBy: [{ ordre: "asc" }, { createdAt: "asc" }],
       select: { id: true, nom: true, poste: true, pole: true, photoCle: true, updatedAt: true },
     });
