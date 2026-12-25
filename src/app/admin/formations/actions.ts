@@ -165,12 +165,13 @@ export async function supprimerFormation(id: string): Promise<{ erreur?: string 
 }
 
 /**
- * Suppression forcée (tout admin, en retapant le nom ; journalisée) : la formation, toutes ses inscriptions et tous ses
+ * Suppression forcée (super-admin seulement, en retapant le nom ; journalisée) : la formation, toutes ses inscriptions et tous ses
  * certificats (les candidats restent). Il faut retaper son intitulé. Un seul lot, sans
  * transaction interactive.
  */
 export async function supprimerFormationForce(id: string, confirmation: string): Promise<{ erreur?: string }> {
   const admin = await exigerAdmin();
+  if (admin.role !== "SUPER_ADMIN") return { erreur: "Seul un super-admin peut supprimer une formation qui a des inscrits." };
   const f = await prisma.formation.findUnique({ where: { id }, select: { titre: true } });
   if (!f) redirect("/admin/formations");
   if (!confirmationValide(confirmation, f.titre)) return { erreur: "L'intitulé saisi ne correspond pas : rien n'a été supprimé." };

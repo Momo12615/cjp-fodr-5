@@ -12,7 +12,7 @@ export const instant = false;
 
 export default async function PageConnexion({ searchParams }: PageProps<"/connexion">) {
   if (await obtenirAdmin()) redirect("/admin");
-  const { suite } = await searchParams;
+  const { suite, change } = await searchParams;
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden bg-[#f3f4f6] font-outfit">
@@ -24,6 +24,11 @@ export default async function PageConnexion({ searchParams }: PageProps<"/connex
             </Link>
             <h1 className="text-2xl font-black tracking-tight text-black">Espace Administration</h1>
           </div>
+          {change === "1" && (
+            <p role="status" className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-center text-sm font-semibold text-green-800">
+              Mot de passe changé. Connectez-vous avec le nouveau.
+            </p>
+          )}
           <FormulaireConnexion suite={typeof suite === "string" ? suite : undefined} />
         </div>
       </main>

@@ -85,6 +85,8 @@ const ACTIONS: Record<string, { texte: string; Icone: LucideIcon; ton: string }>
   COMPTE_ACTIVE: { texte: "Compte réactivé", Icone: ShieldCheck, ton: "bg-green-50 text-green-600" },
   COMPTE_DESACTIVE: { texte: "Compte désactivé", Icone: ShieldAlert, ton: "bg-slate-100 text-slate-500" },
   COMPTE_ROLE_MODIFIE: { texte: "Rôle modifié", Icone: ShieldCheck, ton: "bg-orange-50 text-orange-600" },
+  MOT_DE_PASSE_DEMANDE: { texte: "Mot de passe oublié", Icone: ShieldAlert, ton: "bg-orange-50 text-orange-600" },
+  MOT_DE_PASSE_CHANGE: { texte: "Mot de passe changé", Icone: ShieldCheck, ton: "bg-green-50 text-green-600" },
   COMITE_MEMBRE_AJOUTE: { texte: "Membre du comité ajouté", Icone: UsersRound, ton: "bg-green-50 text-green-600" },
   COMITE_MEMBRE_MODIFIE: { texte: "Membre du comité modifié", Icone: UsersRound, ton: "bg-orange-50 text-orange-600" },
   COMITE_MEMBRE_SUPPRIME: { texte: "Membre du comité supprimé", Icone: Trash2, ton: "bg-red-50 text-red-600" },

@@ -46,7 +46,7 @@ function un(v: string | string[] | undefined): string {
 }
 
 export default async function ListeFormations({ searchParams }: PageProps<"/admin/formations">) {
-  await exigerAdmin();
+  const superAdmin = (await exigerAdmin()).role === "SUPER_ADMIN";
   const p = await searchParams;
   const nouvelle = un(p.nouvelle) === "1";
   const aModifier = un(p.modifier);
@@ -168,6 +168,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
                         nom={f.titre}
                         messageSimple={`« ${f.titre} » sera supprimée définitivement.`}
                         supprimer={supprimerFormation.bind(null, f.id)}
+                        bloque={!superAdmin && f._count.inscriptions > 0 ? "Des inscrits : seul un super-admin peut la supprimer" : undefined}
                         forcee={
                           f._count.inscriptions > 0
                             ? {
@@ -222,6 +223,7 @@ export default async function ListeFormations({ searchParams }: PageProps<"/admi
               titre={edition.titre}
               ouvertes={edition.inscriptionsOuvertes}
               inscrits={edition._count.inscriptions}
+              superAdmin={superAdmin}
               certificats={certificatsEdition}
             />
           </div>

@@ -20,6 +20,7 @@ export function BoutonSupprimerLigne({
   messageSimple,
   supprimer,
   forcee,
+  bloque,
 }: {
   nom: string;
   messageSimple: string;
@@ -29,6 +30,8 @@ export function BoutonSupprimerLigne({
     consequences: string[];
     action: (confirmation: string) => Promise<{ erreur?: string } | void>;
   };
+  /** Raison pour laquelle cet administrateur ne peut pas supprimer la ligne (bouton grisé). */
+  bloque?: string;
 }) {
   const [enCours, demarrer] = useTransition();
   const [fenetre, setFenetre] = useState(false);
@@ -56,10 +59,10 @@ export function BoutonSupprimerLigne({
       <button
         type="button"
         onClick={cliquer}
-        disabled={enCours}
+        disabled={enCours || !!bloque}
         className={bouton}
         aria-label={`Supprimer ${nom}`}
-        title={forcee ? "Supprimer (données liées : confirmation renforcée)" : "Supprimer"}
+        title={bloque ?? (forcee ? "Supprimer (données liées : confirmation renforcée)" : "Supprimer")}
       >
         <Trash2 size={16} />
       </button>

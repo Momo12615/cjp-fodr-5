@@ -6,7 +6,8 @@ import { z } from "zod";
 
 import { Prisma } from "@/generated/prisma/client";
 import { empreinteJeton } from "@/lib/auth/jetons";
-import { hacherMotDePasse, LONGUEUR_MIN_MOT_DE_PASSE } from "@/lib/auth/motDePasse";
+import { hacherMotDePasse } from "@/lib/auth/motDePasse";
+import { CHAMPS_NOUVEAU_MOT_DE_PASSE, confirmationIdentique } from "@/lib/auth/schemas";
 import { ouvrirSession } from "@/lib/auth/session";
 import { prisma } from "@/lib/db";
 import { jetonPlausible } from "@/lib/invitations";
@@ -20,13 +21,9 @@ const INVALIDE = "Ce lien d'invitation n'est plus valable. Demandez-en un nouvea
 const schema = z
   .object({
     nom: z.string().trim().min(2, "Le nom est obligatoire.").max(80, "80 caractères au plus."),
-    motDePasse: z
-      .string()
-      .min(LONGUEUR_MIN_MOT_DE_PASSE, `${LONGUEUR_MIN_MOT_DE_PASSE} caractères au moins.`)
-      .max(200, "200 caractères au plus."),
-    confirmation: z.string(),
+    ...CHAMPS_NOUVEAU_MOT_DE_PASSE,
   })
-  .refine((d) => d.motDePasse === d.confirmation, { path: ["confirmation"], message: "Les deux mots de passe ne correspondent pas." });
+  .refine(...confirmationIdentique);
 
 export async function accepterInvitation(jeton: string, _: EtatAcceptation, formData: FormData): Promise<EtatAcceptation> {
   const nomSaisi = String(formData.get("nom") ?? "");

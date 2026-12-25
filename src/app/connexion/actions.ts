@@ -35,9 +35,16 @@ export async function seConnecter(_: EtatConnexion, formData: FormData): Promise
   if (!r.success) return { erreur: MESSAGE_GENERIQUE, email: emailSaisi };
   const { email, motDePasse, suite } = r.data;
 
-  // Limitation : 5 échecs en 15 minutes pour une même adresse
+  // Limitation : 5 échecs en 15 minutes pour une même adresse. Un mot de passe changé entre-temps
+  // par le lien reçu par e-mail remet le compteur à zéro.
+  const depuis = new Date(Date.now() - FENETRE_MS);
+  const change = await prisma.journalAction.findFirst({
+    where: { action: "MOT_DE_PASSE_CHANGE", cible: email, createdAt: { gte: depuis } },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
   const echecs = await prisma.journalAction.count({
-    where: { action: "CONNEXION_ECHEC", cible: email, createdAt: { gte: new Date(Date.now() - FENETRE_MS) } },
+    where: { action: "CONNEXION_ECHEC", cible: email, createdAt: { gte: change?.createdAt ?? depuis } },
   });
   if (echecs >= ECHECS_MAX) {
     return { erreur: "Trop de tentatives. Réessayez dans 15 minutes.", email };

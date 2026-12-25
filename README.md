@@ -120,6 +120,12 @@ Reste : délivrance des nouveaux certificats depuis l'administration (onglets Ce
   comptes (dernière connexion, date de création), changement de rôle, désactivation (la personne est
   déconnectée tout de suite) et réactivation. On ne peut ni se désactiver ni changer son propre rôle,
   et il reste toujours au moins un super-admin actif.
+- **Mot de passe oublié** : lien sur la page de connexion → `/mot-de-passe-oublie`. Un e-mail contient un
+  lien `/reinitialisation/<jeton>`, valable **1 h** et une seule fois (empreinte seule en base). La réponse est
+  la même que l'adresse ait un compte ou non. 3 e-mails par heure et par compte. Le changement déconnecte tous
+  les appareils et lève le blocage de connexion. Exige `SMTP_*` et l'adresse du site (`SITE_URL`, sinon le
+  domaine de production de Vercel) ; en secours, `npm run admin:creer`.
+- **Suppression forcée d'une formation** (avec inscrits et certificats) : super-admins seulement.
 - **Invitations par e-mail** : nom, adresse et rôle (Admin ou Super-admin). L'e-mail, aux couleurs
   CJP, contient un lien `/invitation/<jeton>` : la personne y choisit son nom affiché et son mot de
   passe, le compte est créé et elle est connectée. Le lien est personnel, sert une seule fois et

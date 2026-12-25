@@ -16,12 +16,14 @@ export function ActionsFormation({
   ouvertes,
   inscrits,
   certificats,
+  superAdmin,
 }: {
   id: string;
   titre: string;
   ouvertes: boolean;
   inscrits: number;
   certificats: number;
+  superAdmin: boolean;
 }) {
   const [enCours, demarrer] = useTransition();
 
@@ -78,12 +80,14 @@ export function ActionsFormation({
 
       {inscrits > 0 && (
         <p className="text-xs font-semibold text-slate-400">
-          Une formation qui a des inscrits ne se supprime qu&apos;en suppression forcée (il faut retaper son intitulé). Pour
-          seulement arrêter les inscriptions, fermez-les.
+          {superAdmin
+            ? "Une formation qui a des inscrits ne se supprime qu'en suppression forcée (il faut retaper son intitulé)."
+            : "Seul un super-admin peut supprimer une formation qui a des inscrits."}{" "}
+          Pour seulement arrêter les inscriptions, fermez-les.
         </p>
       )}
 
-      {inscrits > 0 && (
+      {superAdmin && inscrits > 0 && (
         <SuppressionForcee
           libelle="Suppression forcée"
           attendu={titre}

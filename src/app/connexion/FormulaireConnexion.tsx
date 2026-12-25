@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Eye, EyeOff, Lock, User } from "lucide-react";
 
@@ -78,6 +79,11 @@ export function FormulaireConnexion({ suite }: { suite?: string }) {
               {etat.erreur}
             </p>
           )}
+          <p className="mt-5 text-center">
+            <Link href="/mot-de-passe-oublie" className="text-[12px] font-bold text-black/50 hover:text-primary">
+              Mot de passe oublié ?
+            </Link>
+          </p>
         </div>
       </div>
     </form>

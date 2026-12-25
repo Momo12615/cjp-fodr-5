@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   // on les inclut explicitement dans le déploiement des routes serveur.
   outputFileTracingIncludes: {
     "/api/**": ["./assets/modele/**/*", "./assets/fonts/**/*"],
+    "/mot-de-passe-oublie": ["./assets/courriel/**/*"],
     "/admin/**": ["./assets/modele/**/*", "./assets/fonts/**/*", "./assets/courriel/**/*"],
   },
   partialPrefetching: true,
