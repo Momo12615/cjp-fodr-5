@@ -263,3 +263,22 @@ button {
     animation: none;
   }
 }
+
+/* Page 404 : le « 404 » attend l'animation 2 s au plus, puis s'affiche tel quel (sans JavaScript,
+   chargement raté). Une fois l'animation lancée (data-anime), les « 4 » sont dessinés par elle. */
+@media (prefers-reduced-motion: no-preference) {
+  .intro-404 {
+    animation: intro-404 0.4s 2s both;
+  }
+  .page-404[data-anime] .intro-404 {
+    animation: none;
+  }
+  .page-404[data-anime] [data-quatre] {
+    color: transparent;
+  }
+}
+@keyframes intro-404 {
+  from {
+    opacity: 0;
+  }
+}
