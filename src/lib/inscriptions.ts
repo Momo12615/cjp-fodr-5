@@ -6,6 +6,7 @@ import type { DonneesInscription, ErreursInscription } from "./candidats";
 import { formaterPeriode } from "./dates";
 import { prisma } from "./db";
 import { codesHorsEdition, filtreFormationsPubliques } from "./editions";
+import { doublonsProbables, REFUS_PUBLIC, type InscritAComparer } from "./regles-inscriptions";
 
 export type ResultatInscription =
   | {
@@ -41,7 +42,8 @@ function champUnique(e: unknown): string {
  *  - places limitées si la formation a une capacité ;
  *  - depuis le formulaire public (`origine: "public"`), la formation doit être ouverte, le nom
  *    d'une fiche existante n'est pas modifié (connaître un numéro ne suffit pas pour renommer
- *    quelqu'un) et le refus pour doublon ne révèle pas la formation déjà choisie.
+ *    quelqu'un) et le refus pour doublon ne révèle ni la formation déjà choisie, ni que le
+ *    contrôle se fait sur le numéro (voir REFUS_PUBLIC).
  */
 export async function enregistrerInscription(
   d: DonneesInscription,
@@ -81,15 +83,16 @@ export async function enregistrerInscription(
         });
 
         if (existant) {
-          const deja = existant.inscriptions.find(
-            (i) => i.formation.id === formation.id || (formation.evenement && i.formation.evenement === formation.evenement),
-          );
+          const deja =
+            existant.inscriptions.find((i) => i.formation.id === formation.id) ??
+            existant.inscriptions.find((i) => formation.evenement && i.formation.evenement === formation.evenement);
           if (deja) {
+            if (publique) {
+              throw new Refus(deja.formation.id === formation.id ? REFUS_PUBLIC.memeFormation : REFUS_PUBLIC.autreFormation);
+            }
             const edition = formation.evenement ? ` pour le ${formation.evenement}` : "";
             throw new Refus({
-              telephone: publique
-                ? `Ce numéro est déjà inscrit${edition}. Une seule formation par personne.`
-                : `Ce numéro est déjà inscrit à « ${deja.formation.titre} »${edition}. Une seule formation par personne.`,
+              telephone: `Ce numéro est déjà inscrit à « ${deja.formation.titre} »${edition}. Une seule formation par personne.`,
             });
           }
         }
@@ -129,6 +132,14 @@ export async function enregistrerInscription(
   } catch (e) {
     if (e instanceof Refus) return { ok: false, erreurs: e.erreurs };
     const champ = champUnique(e);
+    if (champ && options.origine === "public") {
+      const refus = champ.includes("email")
+        ? REFUS_PUBLIC.aVerifier
+        : champ.includes("telephone")
+          ? REFUS_PUBLIC.autreFormation
+          : REFUS_PUBLIC.memeFormation;
+      return { ok: false, erreurs: refus };
+    }
     if (champ.includes("email")) {
       return { ok: false, erreurs: { email: "Cette adresse e-mail est déjà utilisée avec un autre numéro." } };
     }
@@ -140,6 +151,22 @@ export async function enregistrerInscription(
     }
     throw e;
   }
+}
+
+/** Inscrits d'une édition qui ont le même nom sous plusieurs fiches (inscriptions refusées exclues). */
+export async function doublonsEdition(evenement: string): Promise<InscritAComparer[][]> {
+  const inscriptions = await prisma.inscription.findMany({
+    where: { formation: { evenement }, ...OCCUPE_UNE_PLACE },
+    orderBy: { createdAt: "asc" },
+    select: {
+      candidatId: true,
+      candidat: { select: { prenom: true, nom: true, telephone: true } },
+      formation: { select: { titre: true } },
+    },
+  });
+  return doublonsProbables(
+    inscriptions.map((i) => ({ candidatId: i.candidatId, ...i.candidat, formation: i.formation.titre })),
+  );
 }
 
 export type FormationAuChoix = {

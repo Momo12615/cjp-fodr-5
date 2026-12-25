@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import QRCode from "qrcode";
 import { ChevronLeft, ChevronRight, Download, Link2, Phone, Search, UserPlus, Users, X } from "lucide-react";
 
+import { AlerteDoublons } from "@/components/admin/AlerteDoublons";
 import type { LienAffiche } from "@/components/admin/CarteLien";
 import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
@@ -12,7 +13,7 @@ import { LICENCES, nomComplet, PAR_PAGE, SEXES, whereCandidats, type FiltresCand
 import { formaterPeriode } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { editionEnCoursDirecte } from "@/lib/editions";
-import { formationsAuChoix } from "@/lib/inscriptions";
+import { doublonsEdition, formationsAuChoix } from "@/lib/inscriptions";
 import { etatLien, messagePartage } from "@/lib/liens";
 import { origineSite } from "@/lib/origine";
 import { DEPARTEMENTS } from "@/lib/site";
@@ -89,7 +90,8 @@ export default async function ListeCandidats({ searchParams }: PageProps<"/admin
   const fenetreLiens = un(p.liens) === "1";
 
   const where = whereCandidats(filtres);
-  const [total, totalGlobal, filles, formations, candidats, choix] = await Promise.all([
+  const enCours = await editionEnCoursDirecte();
+  const [total, totalGlobal, filles, formations, candidats, choix, doublons] = await Promise.all([
     prisma.candidat.count({ where }),
     prisma.candidat.count(),
     prisma.candidat.count({ where: { sexe: "F" } }),
@@ -120,6 +122,7 @@ export default async function ListeCandidats({ searchParams }: PageProps<"/admin
       },
     }),
     fenetreInscription || fenetreLiens ? formationsAuChoix(false) : Promise.resolve([]),
+    doublonsEdition(enCours.code),
   ]);
 
   let liens: LienAffiche[] = [];
@@ -176,6 +179,8 @@ export default async function ListeCandidats({ searchParams }: PageProps<"/admin
       </div>
 
       {supprime && <NotificationDepuisUrl titre="Candidat supprimé" parametres={["supprime"]} />}
+
+      <AlerteDoublons groupes={doublons} edition={enCours.code} />
 
       {/* Recherche et filtres (formulaire GET : l'URL garde l'état) */}
       <form className="flex flex-col gap-3 rounded-2xl border border-black/5 bg-white p-4 shadow-sm">

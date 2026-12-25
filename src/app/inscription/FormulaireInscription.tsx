@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { CalendarDays, CheckCircle2, MapPin, Send, UserPlus } from "lucide-react";
 
 import { ChampsCandidat, type ChoixFormation } from "@/components/inscription/ChampsCandidat";
@@ -32,10 +32,16 @@ function Formulaire({
   const valeurs = etat.saisie ?? SAISIE_VIDE;
   const erreurs = etat.erreurs ?? {};
 
+  // Le bouton est en bas : sur téléphone, un refus affiché en haut du formulaire passerait inaperçu.
+  const alerte = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (etat.erreurs?.general) alerte.current?.scrollIntoView({ block: "center" });
+  }, [etat]);
+
   return (
     <form action={envoyer} key={JSON.stringify(valeurs)} className="flex flex-col gap-6" noValidate>
       {erreurs.general && (
-        <p role="alert" className={styles.alerteErreur}>
+        <p ref={alerte} role="alert" className={styles.alerteErreur}>
           {erreurs.general}
         </p>
       )}
@@ -84,7 +90,7 @@ function Merci({ c, onAutre }: { c: Confirmation; onAutre: () => void }) {
         )}
       </div>
       <p className="mt-6 max-w-md text-[13px] text-black/45">
-        Gardez ce numéro de téléphone : c&apos;est lui qui vous identifie. Une seule formation par personne.
+        Une seule formation par personne. À bientôt !
       </p>
       <button type="button" onClick={onAutre} className={`${styles.boutonSecondaire} mt-8`}>
         <UserPlus size={15} /> Inscrire une autre personne
