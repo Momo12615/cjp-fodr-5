@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImageUp, Pencil, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 
-import { Modal } from "@/components/ui/Modal";
+import { BoutonFermer, Modal } from "@/components/ui/Modal";
 import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { TAILLE_MAX_LOGO, TYPES_PARTENAIRE } from "@/lib/logos";
@@ -171,9 +171,7 @@ export function FenetrePartenaire({ partenaire }: { partenaire?: PartenaireAdmin
         </label>
 
         <div className="flex justify-end gap-3 border-t border-black/5 pt-5">
-          <button type="button" onClick={fermer} className={styles.boutonSecondaire}>
-            Annuler
-          </button>
+          <BoutonFermer />
           <button type="submit" disabled={enCours || !!erreurFichier} className={styles.boutonPrincipal}>
             <Save size={15} /> {enCours ? "Envoi…" : "Enregistrer"}
           </button>

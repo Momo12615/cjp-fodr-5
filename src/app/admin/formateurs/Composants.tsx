@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Camera, Eye, EyeOff, Pencil, Save, Trash2 } from "lucide-react";
 
-import { Modal } from "@/components/ui/Modal";
+import { BoutonFermer, Modal } from "@/components/ui/Modal";
 import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { TAILLE_MAX_PHOTO } from "@/lib/photos";
@@ -224,9 +224,7 @@ export function FenetreFormateur({ formateur }: { formateur?: FormateurAdmin }) 
         </label>
 
         <div className="flex justify-end gap-3 border-t border-black/5 pt-5">
-          <button type="button" onClick={fermer} className={styles.boutonSecondaire}>
-            Annuler
-          </button>
+          <BoutonFermer />
           <button type="submit" disabled={enCours || reduction || !!erreurFichier} className={styles.boutonPrincipal}>
             <Save size={15} /> {enCours ? "Envoi…" : "Enregistrer"}
           </button>

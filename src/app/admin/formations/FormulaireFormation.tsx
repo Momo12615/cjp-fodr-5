@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Presentation } from "lucide-react";
 
+import { BoutonFermer } from "@/components/ui/Modal";
 import { styles } from "@/components/ui/styles";
 import type { ChampFormation, SaisieFormation } from "@/lib/formations";
 
@@ -184,9 +185,7 @@ export function FormulaireFormation({
       )}
 
       <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 pt-6">
-        <Link href="/admin/formations" scroll={false} className={styles.boutonSecondaire}>
-          Annuler
-        </Link>
+        <BoutonFermer />
         <button type="submit" disabled={enCours} className={styles.boutonPrincipal}>
           {enCours ? "Enregistrement…" : libelleBouton}
         </button>

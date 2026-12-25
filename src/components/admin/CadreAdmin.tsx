@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ZoneNotifications } from "@/components/ui/Notifications";
@@ -13,6 +13,7 @@ import {
   Handshake,
   Home,
   LayoutDashboard,
+  LoaderCircle,
   LogOut,
   Menu,
   Mic,
@@ -94,6 +95,19 @@ function initiales(nom: string): string {
     .join("");
 }
 
+/** Icône d'un onglet ; elle tourne tant que la page demandée n'est pas affichée. */
+function IconeOnglet({ Icone, actif }: { Icone: ElementMenu["Icone"]; actif: boolean }) {
+  const { pending } = useLinkStatus();
+  if (pending) return <LoaderCircle size={19} className="shrink-0 animate-spin text-primary" />;
+  return (
+    <Icone
+      size={19}
+      strokeWidth={actif ? 2.3 : 1.9}
+      className={`shrink-0 transition-colors ${actif ? "text-primary" : "group-hover:text-primary"}`}
+    />
+  );
+}
+
 /**
  * Cadre de l'administration : barre latérale noire (logo, onglets groupés, profil),
  * en-tête fin, contenu sur le fond « circuit » de l'accueil.
@@ -170,11 +184,7 @@ export function CadreAdmin({
                         {actif && (
                           <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
                         )}
-                        <e.Icone
-                          size={19}
-                          strokeWidth={actif ? 2.3 : 1.9}
-                          className={`shrink-0 transition-colors ${actif ? "text-primary" : "group-hover:text-primary"}`}
-                        />
+                        <IconeOnglet Icone={e.Icone} actif={actif} />
                         <span className={`flex-1 truncate ${replie ? "md:hidden" : ""}`}>{e.libelle}</span>
                         {e.bientot && (
                           <span

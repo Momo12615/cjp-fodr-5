@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { ImagePlus, Save, X } from "lucide-react";
 
-import { Modal } from "@/components/ui/Modal";
+import { BoutonFermer, Modal } from "@/components/ui/Modal";
 import { notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { TAILLE_MAX_PHOTO } from "@/lib/photos";
@@ -110,9 +110,7 @@ export function FenetreBilan({ id, code, initiale, photos }: { id: string; code:
           {champ("citation", "Citation marquante (facultatif)", { maxLength: LIMITES_BILAN.citation })}
           {champ("citationAuteur", "Auteur de la citation", { maxLength: LIMITES_BILAN.citationAuteur, placeholder: "Nom, organisation" })}
           <div className="flex justify-end gap-3 border-t border-black/5 pt-5">
-            <button type="button" onClick={fermer} className={styles.boutonSecondaire}>
-              Fermer
-            </button>
+            <BoutonFermer>Fermer</BoutonFermer>
             <button type="submit" disabled={enCours || photoEnCours} className={styles.boutonPrincipal}>
               <Save size={15} /> {enCours ? "Envoi…" : "Enregistrer"}
             </button>

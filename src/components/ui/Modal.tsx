@@ -1,28 +1,53 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, startTransition, use, useEffect, useOptimistic, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
+
+import { styles } from "./styles";
 
 const FOCALISABLES =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/**
- * Fenêtre modale : fond flouté, Échap ou clic sur le fond pour fermer, focus gardé
- * à l'intérieur puis rendu à l'élément d'origine, défilement de la page bloqué.
- */
-export function Modal({
-  titre,
-  sousTitre,
-  onFermer,
-  children,
-  largeur = "max-w-3xl",
-}: {
+type Props = {
   titre: string;
   sousTitre?: string;
   onFermer: () => void;
   children: ReactNode;
   largeur?: string;
-}) {
+};
+
+/**
+ * Fenêtre modale : fond flouté, Échap ou clic sur le fond pour fermer, focus gardé
+ * à l'intérieur puis rendu à l'élément d'origine, défilement de la page bloqué.
+ */
+export function Modal(props: Props) {
+  // Masquée dès le clic : `onFermer` change souvent l'adresse, et la réponse du serveur peut tarder.
+  // Si ce changement est abandonné (fenêtre rouverte entre-temps), elle réapparaît.
+  const [fermee, marquerFermee] = useOptimistic(false);
+  const fermer = () =>
+    startTransition(() => {
+      marquerFermee(true);
+      props.onFermer();
+    });
+  return fermee ? null : (
+    <Fermeture value={fermer}>
+      <Boite {...props} onFermer={fermer} />
+    </Fermeture>
+  );
+}
+
+const Fermeture = createContext<() => void>(() => undefined);
+
+/** Bouton « Annuler » ou « Fermer » à placer dans une Modal : la ferme comme la croix. */
+export function BoutonFermer({ children = "Annuler" }: { children?: ReactNode }) {
+  return (
+    <button type="button" onClick={use(Fermeture)} className={styles.boutonSecondaire}>
+      {children}
+    </button>
+  );
+}
+
+function Boite({ titre, sousTitre, onFermer, children, largeur = "max-w-3xl" }: Props) {
   const boite = useRef<HTMLDivElement>(null);
   const fermer = useRef(onFermer);
   useEffect(() => {

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useTransition } from "react";
 import { Trash } from "lucide-react";
 
-import { Modal } from "@/components/ui/Modal";
+import { BoutonFermer, Modal } from "@/components/ui/Modal";
 import { confirmer, notifier } from "@/components/ui/Notifications";
 import { ChampsCandidat } from "@/components/inscription/ChampsCandidat";
 import { styles } from "@/components/ui/styles";
@@ -17,12 +17,10 @@ function FormulaireCandidat({
   id,
   initiale,
   certificats,
-  onAnnuler,
 }: {
   id: string;
   initiale: SaisieCandidat;
   certificats: number;
-  onAnnuler: () => void;
 }) {
   const action = modifierCandidat.bind(null, id);
   const [etat, envoyer, enCours] = useActionState<EtatFormulaireCandidat, FormData>(action, { saisie: initiale });
@@ -54,9 +52,7 @@ function FormulaireCandidat({
       )}
 
       <div className="flex justify-end gap-3 border-t border-black/5 pt-5">
-        <button type="button" onClick={onAnnuler} className={styles.boutonSecondaire}>
-          Annuler
-        </button>
+        <BoutonFermer />
         <button type="submit" disabled={enCours} className={styles.boutonPrincipal}>
           {enCours ? "Enregistrement…" : "Enregistrer"}
         </button>
@@ -71,7 +67,7 @@ export function FenetreCandidat(props: { id: string; nom: string; initiale: Sais
   const fermer = () => router.replace(`/admin/candidats/${props.id}`, { scroll: false });
   return (
     <Modal titre="Modifier la fiche" sousTitre={props.nom} onFermer={fermer} largeur="max-w-2xl">
-      <FormulaireCandidat id={props.id} initiale={props.initiale} certificats={props.certificats} onAnnuler={fermer} />
+      <FormulaireCandidat id={props.id} initiale={props.initiale} certificats={props.certificats} />
     </Modal>
   );
 }

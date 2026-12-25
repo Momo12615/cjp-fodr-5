@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { MonitorCheck, Plus, Save, X } from "lucide-react";
 
-import { Modal } from "@/components/ui/Modal";
+import { BoutonFermer, Modal } from "@/components/ui/Modal";
 import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { LIMITES_EDITION, type Edition } from "@/lib/regles-editions";
@@ -121,9 +121,7 @@ export function FenetreEdition({ id, initiale, codeVerrouille = false }: { id?: 
         </fieldset>
 
         <div className="flex justify-end gap-3 border-t border-black/5 pt-5">
-          <button type="button" onClick={fermer} className={styles.boutonSecondaire}>
-            Annuler
-          </button>
+          <BoutonFermer />
           <button type="submit" disabled={enCours} className={styles.boutonPrincipal}>
             <Save size={15} /> {enCours ? "Envoi…" : "Enregistrer"}
           </button>

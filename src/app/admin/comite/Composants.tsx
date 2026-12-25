@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, Camera, Copy, Eye, EyeOff, Pencil, Save, Trash2 } from "lucide-react";
 
-import { Modal } from "@/components/ui/Modal";
+import { BoutonFermer, Modal } from "@/components/ui/Modal";
 import { confirmer, notifier } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { PictoComite } from "@/components/comite/PictoComite";
@@ -194,9 +194,7 @@ export function FenetreMembre({ membre, evenement }: { membre?: MembreAdmin; eve
         </label>
 
         <div className="flex justify-end gap-3 border-t border-black/5 pt-5">
-          <button type="button" onClick={fermer} className={styles.boutonSecondaire}>
-            Annuler
-          </button>
+          <BoutonFermer />
           <button type="submit" disabled={enCours || reduction || !!erreurFichier} className={styles.boutonPrincipal}>
             <Save size={15} /> {enCours ? "Envoi…" : "Enregistrer"}
           </button>

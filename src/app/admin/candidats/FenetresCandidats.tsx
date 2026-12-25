@@ -6,7 +6,7 @@ import { Link2, UserPlus } from "lucide-react";
 
 import { CarteLien, type LienAffiche } from "@/components/admin/CarteLien";
 import { ChampsCandidat, type ChoixFormation } from "@/components/inscription/ChampsCandidat";
-import { Modal } from "@/components/ui/Modal";
+import { BoutonFermer, Modal } from "@/components/ui/Modal";
 import { NotificationDepuisUrl } from "@/components/ui/Notifications";
 import { styles } from "@/components/ui/styles";
 import { SAISIE_VIDE } from "@/lib/candidats";
@@ -37,9 +37,7 @@ export function FenetreInscription({ formations, parDefaut }: { formations: Choi
         )}
         <ChampsCandidat valeurs={valeurs} erreurs={erreurs} formations={formations} />
         <div className="flex justify-end gap-3 border-t border-black/5 pt-5">
-          <button type="button" onClick={fermer} className={styles.boutonSecondaire}>
-            Annuler
-          </button>
+          <BoutonFermer />
           <button type="submit" disabled={enCours} className={styles.boutonPrincipal}>
             <UserPlus size={15} /> {enCours ? "Inscription…" : "Inscrire"}
           </button>
